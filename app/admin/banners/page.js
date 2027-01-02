@@ -15,6 +15,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
 
 export default function AdminBannersPage() {
   const [banners, setBanners] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [combos, setCombos] = useState([]);
+  const [customLinkMode, setCustomLinkMode] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -24,9 +28,17 @@ export default function AdminBannersPage() {
 
   async function load() {
     try {
-      const res = await fetch('/api/banners?all=true');
-      const data = await res.json();
-      setBanners(data.banners || []);
+      const [bRes, cRes, pRes, cbRes] = await Promise.all([
+        fetch('/api/banners?all=true'),
+        fetch('/api/categories'),
+        fetch('/api/products?limit=200'),
+        fetch('/api/combos?all=true'),
+      ]);
+      const bData = await bRes.json();
+      setBanners(bData.banners || []);
+      if (cRes.ok) setCategories((await cRes.json()).categories || []);
+      if (pRes.ok) setProducts((await pRes.json()).products || []);
+      if (cbRes.ok) setCombos((await cbRes.json()).combos || []);
     } catch {
       toast.error('Failed to load banners');
     }
@@ -92,6 +104,7 @@ export default function AdminBannersPage() {
 
   function openCreate() {
     setEditingId(null);
+    setCustomLinkMode(false);
     setForm(emptyForm);
     setPreview('');
     setShowForm(true);
@@ -99,12 +112,21 @@ export default function AdminBannersPage() {
 
   function openEdit(b) {
     setEditingId(b._id);
+    const knownStatic = new Set(['/products', '/about', '/discounts', '/combo', '/gallery', '/contact', '/orders', '/']);
+    const existingLink = b.link || '';
+    const isKnown =
+      !existingLink ||
+      knownStatic.has(existingLink) ||
+      existingLink.startsWith('/category/') ||
+      existingLink.startsWith('/product/') ||
+      existingLink.startsWith('/combo/');
+    setCustomLinkMode(!isKnown);
     setForm({
       title: b.title || '',
       subtitle: b.subtitle || '',
       image: b.image || '',
-      mobileImage: '', // single image now – clear any old mobile image
-      link: b.link || '',
+      mobileImage: '',
+      link: existingLink,
       buttonText: b.buttonText || 'Shop Now',
       sortOrder: b.sortOrder ?? 0,
       isActive: b.isActive ?? true,
@@ -173,11 +195,17 @@ export default function AdminBannersPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="font-display text-2xl font-bold text-brand-magenta">Homepage Banners</h1>
+      <div className="flex items-center justify-between mb-3">
+        <h1 className="font-display text-2xl font-bold text-brand-magenta">Homepage &amp; Promo Banners</h1>
         <button onClick={openCreate} className="btn-primary flex items-center gap-1 text-sm">
           <Plus size={16} /> Add Banner
         </button>
+      </div>
+
+      <div className="bg-[#FBE9DF]/65 border border-[#D9BBA8] rounded-[4px] p-3.5 mb-5 text-xs text-[#79665D] leading-relaxed">
+        <strong className="text-[#211B1B]">Placement by Link:</strong>{' '}
+        Use <code className="text-[#211B1B]">/about</code> for the homepage <strong>Brand Story</strong> banner ·{' '}
+        <code className="text-[#211B1B]">/discounts</code>, <code className="text-[#211B1B]">/combo</code>, <code className="text-[#211B1B]">/product/…</code>, or <code className="text-[#211B1B]">/category/…</code> for <strong>All Collections</strong> promo/launch/offer banners · any other banner appears in the <strong>Hero Carousel</strong>.
       </div>
 
       {showForm && (
@@ -192,10 +220,10 @@ export default function AdminBannersPage() {
             <p className="text-xs font-medium text-brand-ink/60 mb-1">Banner Image (required)</p>
             <div
               onClick={() => !uploading && fileRef.current?.click()}
-              className="w-full h-36 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-brand-magenta transition-colors overflow-hidden relative"
+              className="w-full h-40 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-brand-magenta transition-colors overflow-hidden relative bg-[#211B1B]/5"
             >
               {preview ? (
-                <img src={preview} alt="banner preview" className="w-full h-full object-cover" />
+                <img src={preview} alt="banner preview" className="w-full h-full object-contain bg-[#211B1B]" />
               ) : (
                 <div className="flex flex-col items-center gap-1 text-brand-ink/40 text-sm">
                   <Upload size={24} />
@@ -226,7 +254,80 @@ export default function AdminBannersPage() {
 
           <input placeholder="Title" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <input placeholder="Subtitle" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
-          <input placeholder="Link (e.g. /category/umbrella-kurtis)" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+
+          {/* Destination / Placement Dropdown — avoids manual URL typos */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[#79665D]">
+              Banner Placement &amp; Destination Link
+            </label>
+            <select
+              className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+              value={customLinkMode ? '__custom__' : form.link || ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '__custom__') {
+                  setCustomLinkMode(true);
+                } else {
+                  setCustomLinkMode(false);
+                  setForm({ ...form, link: val });
+                }
+              }}
+            >
+              <option value="">Select destination / placement…</option>
+              <optgroup label="Homepage & Storefront Pages">
+                <option value="/products">Hero Carousel → All Collections (/products)</option>
+                <option value="/about">Homepage Brand Story Banner (/about)</option>
+                <option value="/discounts">All Products Offer Banner → Seasonal Discounts (/discounts)</option>
+                <option value="/combo">All Products Offer Banner → Combo Offers (/combo)</option>
+                <option value="/gallery">Gallery (/gallery)</option>
+                <option value="/contact">Contact Us (/contact)</option>
+              </optgroup>
+              {categories.length > 0 && (
+                <optgroup label="All Products Promo → Specific Category">
+                  {categories.map((c) => (
+                    <option key={c._id} value={`/category/${c.slug}`}>
+                      Category: {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {products.length > 0 && (
+                <optgroup label="All Products Launch → Specific Product">
+                  {products.map((p) => (
+                    <option key={p._id} value={`/product/${p.slug}`}>
+                      Product: {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {combos.length > 0 && (
+                <optgroup label="All Products Promo → Specific Combo">
+                  {combos.map((cb) => (
+                    <option key={cb._id} value={`/combo/${cb.slug}`}>
+                      Combo: {cb.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <option value="__custom__">Custom URL…</option>
+            </select>
+
+            {customLinkMode && (
+              <input
+                placeholder="Enter custom link (e.g. https://... or /path)"
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                value={form.link}
+                onChange={(e) => setForm({ ...form, link: e.target.value })}
+              />
+            )}
+
+            {form.link && (
+              <p className="text-[11px] text-[#79665D]">
+                Selected link: <code className="text-[#211B1B]">{form.link}</code>
+              </p>
+            )}
+          </div>
+
           <input placeholder="Button text" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.buttonText} onChange={(e) => setForm({ ...form, buttonText: e.target.value })} />
           <input type="number" placeholder="Sort order" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} />
 
@@ -240,28 +341,38 @@ export default function AdminBannersPage() {
         </form>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        {banners.map((b) => (
-          <div key={b._id} className="card-soft overflow-hidden">
-            <div className="h-32">
-              <img src={b.image} alt={b.title} className="w-full h-full object-cover" />
-            </div>
-            <div className="p-3 flex items-center justify-between">
-              <div>
-                <p className="font-medium text-sm">{b.title || '(no title)'}</p>
-                <p className="text-xs text-brand-ink/50">Order: {b.sortOrder}</p>
+      {banners.length === 0 ? (
+        <div className="bg-white border border-[#E8D6CB] rounded-[4px] p-12 text-center">
+          <Upload size={30} strokeWidth={1.3} className="mx-auto text-[#A77B68] mb-3" />
+          <p className="font-display text-2xl text-[#211B1B]">No banners added yet</p>
+          <p className="text-sm text-[#79665D] mt-1.5 max-w-sm mx-auto">
+            Add a banner to display it in your homepage hero carousel and All Collections page.
+          </p>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {banners.map((b) => (
+            <div key={b._id} className="card-soft overflow-hidden">
+              <div className="h-32 bg-[#211B1B]">
+                <img src={b.image} alt={b.title} className="w-full h-full object-contain" />
               </div>
-              <div className="flex items-center gap-2">
-                <label className="text-xs flex items-center gap-1">
-                  <input type="checkbox" checked={b.isActive} onChange={() => toggleActive(b)} /> Active
-                </label>
-                <button onClick={() => openEdit(b)} className="text-brand-ink/60 hover:text-brand-magenta"><Pencil size={16} /></button>
-                <button onClick={() => remove(b._id)} className="text-brand-magenta"><Trash2 size={16} /></button>
+              <div className="p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-sm truncate">{b.title || '(no title)'}</p>
+                  <p className="text-xs text-brand-ink/50">Order: {b.sortOrder}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="text-xs flex items-center gap-1">
+                    <input type="checkbox" checked={b.isActive} onChange={() => toggleActive(b)} /> Active
+                  </label>
+                  <button onClick={() => openEdit(b)} className="text-brand-ink/60 hover:text-brand-magenta"><Pencil size={16} /></button>
+                  <button onClick={() => remove(b._id)} className="text-brand-magenta"><Trash2 size={16} /></button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

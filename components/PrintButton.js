@@ -1,8 +1,8 @@
 'use client';
 
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const GOLD = '#F7B900'; // buttons
-const INK = '#24052F';  // deep purple text on gold
+// Palette: #A77B68 #EFC0AB #FFF8F1 #261E1C #D9BBA8
+const GOLD = '#EFC0AB'; // buttons
+const INK = '#261E1C';  // deep purple text on gold
 
 export default function PrintButton({ label = 'Print / Save as PDF' }) {
   return (

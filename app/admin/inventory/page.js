@@ -287,17 +287,18 @@ export default function AdminInventoryPage() {
         : rows.filter(({ s }) => matchesStockFilter(s ? s.stock : 0));
 
     return (
-      <table className="w-full text-sm mb-2">
+      <div className="w-full overflow-x-auto -mx-1 px-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <table className="w-full min-w-[760px] text-sm mb-2">
         <thead>
           <tr className="text-left border-b border-brand-ink/10 text-brand-ink/40 text-xs">
-            <th className="p-2">Image</th>
-            <th className="p-2">Product</th>
-            <th className="p-2">Product SKU</th>
-            <th className="p-2">Color</th>
-            <th className="p-2">Size</th>
-            <th className="p-2">Size SKU</th>
-            <th className="p-2">Stock</th>
-            <th className="p-2"></th>
+            <th className="p-2 whitespace-nowrap">Image</th>
+            <th className="p-2 whitespace-nowrap">Product</th>
+            <th className="p-2 whitespace-nowrap">Product SKU</th>
+            <th className="p-2 whitespace-nowrap">Color</th>
+            <th className="p-2 whitespace-nowrap">Size</th>
+            <th className="p-2 whitespace-nowrap">Size SKU</th>
+            <th className="p-2 whitespace-nowrap">Stock</th>
+            <th className="p-2 whitespace-nowrap"></th>
           </tr>
         </thead>
         <tbody>
@@ -403,7 +404,8 @@ export default function AdminInventoryPage() {
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
     );
   }
 
@@ -506,7 +508,7 @@ export default function AdminInventoryPage() {
               directProducts.length + childGroups.reduce((sum, g) => sum + g.products.length, 0);
 
             return (
-              <div key={parent._id} className="card-soft">
+              <div key={parent._id} className="card-soft overflow-hidden">
                 <button
                   onClick={() => toggleCollapse(parent._id)}
                   className="w-full flex items-center justify-between p-3"

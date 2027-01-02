@@ -3,114 +3,73 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Play, Instagram } from 'lucide-react';
+import { FloralDivider } from './MotionPrimitives';
 
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const PURPLE = '#4B087A';     // royal purple: title, play icon, links
-const GOLD = '#F7B900';       // premium details
-const INK = '#24052F';        // deep purple for text
-const INK_FAINT = '#6E5A7C';  // muted purple-grey for secondary text
-const HAIRLINE = '#D9B4E8';   // soft lavender borders
-const WASH = '#F6EAF9';       // thumbnail placeholder (light lavender tint)
-const PAPER = '#FFF5E8';      // ivory background
-const FONT_SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
-const FONT_SERIF = "Georgia, 'Times New Roman', serif";
-
-export default function ReelsSection({ reels }) {
+export default function ReelsSection({ reels = [], instagram }) {
   if (!reels?.length) return null;
 
   return (
-    <section
-      className="py-16 border-t"
-      style={{ background: PAPER, borderColor: HAIRLINE, fontFamily: FONT_SANS }}
-    >
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Heading: quiet eyebrow, serif title, thin divider, text link */}
-        <div className="text-center mb-10">
-          <p
-            className="text-[11px] font-semibold uppercase tracking-[4px]"
-            style={{ color: INK_FAINT }}
-          >
-            Watch &amp; Shop
-          </p>
-          <h2
-            className="mt-3 text-2xl sm:text-3xl font-normal tracking-tight"
-            style={{ color: PURPLE, fontFamily: FONT_SERIF }}
-          >
-            Shop by Reels
+    <section className="py-16 sm:py-24 bg-[#FBE9DF]/45 border-t border-[#E8D6CB]">
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8">
+        <div className="text-center mb-12">
+          <p className="vh-eyebrow">Watch &amp; Shop</p>
+          <h2 className="font-display text-3xl sm:text-5xl text-[#261E1C] mt-2">
+            Styled In Motion
           </h2>
-
-          <div className="flex items-center justify-center gap-3 mt-5">
-            <span style={{ width: '28px', height: '1px', background: HAIRLINE }} />
-            <span className="w-1 h-1 rounded-full" style={{ background: GOLD }} />
-            <span style={{ width: '28px', height: '1px', background: HAIRLINE }} />
-          </div>
-
-          <a
-            href="https://www.instagram.com/palaniappa_silks_kolathur?fqnt=MXA1OGpyYW8xeTRvcg=="
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 mt-5 text-[12px] tracking-[1.5px] uppercase transition-colors hover:opacity-70"
-            style={{ color: INK }}
-          >
-            <Instagram size={14} strokeWidth={1.5} />
-            <span style={{ borderBottom: `1px solid ${GOLD}` }}>Follow us on Instagram</span>
-          </a>
+          <FloralDivider className="mt-5" />
+          {instagram && (
+            <a
+              href={instagram}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 mt-5 text-[11px] font-medium tracking-[0.2em] uppercase text-[#261E1C] hover:text-[#A77B68] transition-colors border-b border-[#D9BBA8] pb-1"
+            >
+              <Instagram size={13} strokeWidth={1.6} />
+              Follow Varam House on Instagram
+            </a>
+          )}
         </div>
 
-        {/* Reels row: square-cornered tiles, caption sits below the image */}
-        <div className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2">
+        <div className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-3">
           {reels.map((reel) => (
             <div
               key={reel._id}
-              className="min-w-[150px] sm:min-w-[180px] shrink-0 snap-start group"
+              className="min-w-[190px] sm:min-w-[230px] shrink-0 snap-start group"
             >
-              <div
-                className="relative aspect-[9/16] overflow-hidden"
-                style={{ background: WASH, border: `1px solid ${HAIRLINE}` }}
-              >
+              <div className="relative aspect-[9/16] overflow-hidden bg-[#211B1B] border border-[#D9BBA8] rounded-[2px]">
                 <Image
                   src={reel.thumbnail || '/placeholder.png'}
-                  alt={reel.title || 'Reel'}
+                  alt={reel.title || 'Varam House Reel'}
                   fill
-                  sizes="(max-width: 640px) 150px, 180px"
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  sizes="(max-width: 640px) 190px, 230px"
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-
-                {/* Play button: small, flat, centered */}
+                <div className="absolute inset-0 bg-[#211B1B]/15 group-hover:bg-[#211B1B]/30 transition-colors" />
                 <a
                   href={reel.instagramLink || '#'}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Watch ${reel.title || 'reel'}`}
                   className="absolute inset-0 flex items-center justify-center"
-                  onClick={(e) => e.stopPropagation()}
                 >
-                  <span
-                    className="w-10 h-10 rounded-full flex items-center justify-center transition-transform group-hover:scale-110"
-                    style={{ background: 'rgba(255,245,232,0.92)', color: PURPLE }}
-                  >
-                    <Play size={14} fill="currentColor" strokeWidth={0} className="ml-0.5" />
+                  <span className="w-12 h-12 rounded-full bg-[#FFF8F1]/92 text-[#211B1B] flex items-center justify-center shadow-soft transition-transform duration-300 group-hover:scale-110">
+                    <Play size={16} fill="currentColor" strokeWidth={0} className="ml-0.5" />
                   </span>
                 </a>
               </div>
 
-              {/* Caption + text CTA */}
               <div className="pt-3 text-center">
                 {reel.product?.name && (
-                  <p
-                    className="text-[12px] font-medium tracking-wide line-clamp-1"
-                    style={{ color: INK }}
-                  >
+                  <p className="font-display text-lg text-[#261E1C] line-clamp-1">
                     {reel.product.name}
                   </p>
                 )}
                 {reel.product?.slug && (
                   <Link
                     href={`/product/${reel.product.slug}`}
-                    className="inline-block mt-1.5 text-[11px] font-bold tracking-[1.5px] uppercase transition-colors hover:opacity-70"
-                    style={{ color: PURPLE, borderBottom: `1px solid ${GOLD}` }}
+                    className="inline-block mt-1 text-[10.5px] font-medium tracking-[0.2em] uppercase text-[#A77B68] hover:text-[#211B1B] border-b border-[#EFC0AB] pb-0.5 transition-colors"
                   >
-                    Shop now
+                    Shop The Look
                   </Link>
                 )}
               </div>

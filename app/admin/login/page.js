@@ -1,102 +1,108 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import toast from 'react-hot-toast';
-
-// Theme: #4B087A (royal purple), #F7B900 (gold), #FFF5E8 (ivory), #24052F (deep plum), #D9B4E8 (lavender)
-const INK = '#24052F';          // primary text
-const INK_SOFT = '#7A6685';     // muted text (derived plum-gray)
-const LINE = '#D9B4E8';         // borders (lavender)
-const PAPER = '#FFF5E8';        // page background (ivory)
-const PURPLE = '#4B087A';       // royal purple (brand name, focus border)
-const GOLD = '#F7B900';         // button
+import BrandLogo from '@/components/BrandLogo';
+import { FloralDivider } from '@/components/MotionPrimitives';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [logo, setLogo] = useState('/new-logo.png');
-  const [storeName, setStoreName] = useState(process.env.NEXT_PUBLIC_SITE_NAME || 'P.E.PALANIAPPA SILKS');
   const router = useRouter();
-
-  useEffect(() => {
-    fetch('/api/admin/settings')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.settings?.logo) setLogo(d.settings.logo);
-        if (d?.settings?.storeName) setStoreName(d.settings.storeName);
-      })
-      .catch(() => {});
-  }, []);
 
   async function submit(e) {
     e.preventDefault();
     setLoading(true);
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (res.ok) {
-      router.push('/admin');
-      router.refresh();
-    } else {
-      toast.error(data.error || 'Login failed');
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        router.push('/admin');
+        router.refresh();
+      } else {
+        toast.error(data.error || 'Invalid credentials');
+      }
+    } catch {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: PAPER }}>
-      <form onSubmit={submit} className="w-full max-w-[340px]">
-        <div className="text-center mb-8">
-          <Image
-            src={logo || '/new-logo.png'}
-            alt={storeName}
-            width={180}
-            height={60}
-            className="h-12 w-auto object-contain mx-auto mb-2"
-            priority
-          />
-          <p className="text-xs mt-1.5" style={{ color: INK_SOFT }}>Admin sign in</p>
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FFF8F1]">
+      {/* Editorial Left Panel */}
+      <div className="hidden lg:flex lg:col-span-6 relative bg-[#211B1B] items-center justify-center overflow-hidden">
+        <Image
+          src="/images/about-boutique.jpg"
+          alt="Varam House boutique"
+          fill
+          priority
+          sizes="50vw"
+          className="object-cover opacity-35"
+        />
+        <div className="relative z-10 text-center px-12 max-w-md">
+          <BrandLogo heightClass="h-20" width={260} height={104} priority tone="dark" />
+          <FloralDivider tone="dark" className="my-7" />
+          <p className="font-display italic text-2xl text-[#FFF8F1] leading-relaxed">
+            Curating timeless Indian elegance, one collection at a time.
+          </p>
         </div>
+      </div>
 
-        <div className="space-y-3">
-          <input
-            type="email"
-            required
-            placeholder="Admin email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-2.5 text-sm bg-transparent outline-none transition-colors"
-            style={{ border: `1px solid ${LINE}`, borderRadius: '4px', color: INK }}
-            onFocus={(e) => (e.target.style.borderColor = PURPLE)}
-            onBlur={(e) => (e.target.style.borderColor = LINE)}
-          />
-          <input
-            type="password"
-            required
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2.5 text-sm bg-transparent outline-none transition-colors"
-            style={{ border: `1px solid ${LINE}`, borderRadius: '4px', color: INK }}
-            onFocus={(e) => (e.target.style.borderColor = PURPLE)}
-            onBlur={(e) => (e.target.style.borderColor = LINE)}
-          />
-        </div>
+      {/* Sign In Form */}
+      <div className="lg:col-span-6 flex items-center justify-center px-6 py-16">
+        <form onSubmit={submit} className="w-full max-w-[380px]">
+          <div className="text-center mb-10">
+            <div className="lg:hidden mb-5 flex justify-center">
+              <BrandLogo heightClass="h-14" width={200} height={80} priority />
+            </div>
+            <p className="vh-eyebrow text-[10px]">Boutique Management</p>
+            <h1 className="font-display text-4xl text-[#211B1B] mt-2">Welcome Back</h1>
+            <p className="text-xs text-[#79665D] mt-2">Sign in to manage Varam House collections &amp; orders.</p>
+          </div>
 
-        <button
-          disabled={loading}
-          className="w-full mt-5 py-2.5 text-sm font-medium transition-opacity active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ background: GOLD, color: INK, borderRadius: '4px' }}
-        >
-          {loading ? 'Signing in…' : 'Sign In'}
-        </button>
-      </form>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[10.5px] uppercase tracking-[0.18em] text-[#79665D] mb-1.5">
+                Email Address
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="admin@varamhouse.in"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="vh-input py-3"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] uppercase tracking-[0.18em] text-[#79665D] mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="vh-input py-3"
+              />
+            </div>
+          </div>
+
+          <button disabled={loading} className="vh-btn-primary w-full mt-7 py-3.5">
+            {loading ? 'Signing in…' : 'Sign In to Console'}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

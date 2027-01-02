@@ -5,14 +5,14 @@ import Settings from '@/models/Settings';
 import { formatINR, formatINRPrecise } from '@/lib/utils';
 import PrintButton from '@/components/PrintButton';
 
-// Theme: #4B087A (royal purple), #F7B900 (gold), #FFF5E8 (ivory), #24052F (deep plum), #D9B4E8 (lavender)
-const INK = '#24052F';          // primary text
-const INK_SOFT = '#7A6685';     // muted text (derived plum-gray)
-const PEACH = '#F7B900';        // accent (gold)
-const PEACH_LIGHT = '#F3E6F8';  // accent background (light lavender)
-const LINE = '#D9B4E8';         // borders (lavender)
-const PAPER = '#FFF5E8';        // page background (ivory)
-const PURPLE = '#4B087A';       // royal purple (labels, COD highlight)
+// Theme: #A77B68 (royal purple), #EFC0AB (gold), #FFF8F1 (ivory), #261E1C (deep plum), #D9BBA8 (lavender)
+const INK = '#261E1C';          // primary text
+const INK_SOFT = '#79665D';     // muted text (derived plum-gray)
+const PEACH = '#EFC0AB';        // accent (gold)
+const PEACH_LIGHT = '#FBE9DF';  // accent background (light lavender)
+const LINE = '#D9BBA8';         // borders (lavender)
+const PAPER = '#FFF8F1';        // page background (ivory)
+const PURPLE = '#A77B68';       // royal purple (labels, COD highlight)
 const FONT_SERIF = "Georgia, 'Times New Roman', serif";
 
 export default async function CourierBillPage({ params }) {

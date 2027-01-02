@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 
-const PAPER = '#FFF5E8';
+const PAPER = '#FFF8F1';
 const MIN = 1;
 const MAX = 4;
 const DOUBLE_TAP_SCALE = 2.5;
@@ -139,10 +139,10 @@ export default function ImageZoomModal({ images, index, onIndexChange, onClose, 
   const onWheel = (e) => applyScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
 
   const btn = 'w-10 h-10 flex items-center justify-center rounded-full active:scale-90 transition-transform';
-  const btnStyle = { background: 'rgba(255,245,232,0.15)', color: PAPER };
+  const btnStyle = { background: 'rgba(255,248,241,0.15)', color: PAPER };
 
   return createPortal(
-    <div className="fixed inset-0" style={{ background: 'rgba(36,5,47,0.95)', zIndex: 10000 }}>
+    <div className="fixed inset-0" style={{ background: 'rgba(33,27,27,0.95)', zIndex: 10000 }}>
       {/* Image area */}
       <div
         ref={boxRef}

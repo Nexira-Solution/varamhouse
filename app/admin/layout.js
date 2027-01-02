@@ -1,9 +1,7 @@
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { verifyAdminToken } from '@/lib/auth';
-import { getSiteSettings } from '@/lib/siteSettings';
 import AdminShell from '@/components/admin/AdminShell';
-import NewOrderListener from '@/components/admin/NewOrderListener'; // 👈 add this
+import NewOrderListener from '@/components/admin/NewOrderListener';
 
 export default async function AdminLayout({ children }) {
   const token = cookies().get('lb_admin_token')?.value;
@@ -11,11 +9,9 @@ export default async function AdminLayout({ children }) {
 
   if (!admin) return <>{children}</>;
 
-  const settings = await getSiteSettings();
-
   return (
-    <AdminShell admin={admin} logo={settings.logo} storeName={settings.storeName}>
-      <NewOrderListener /> {/* 👈 add this */}
+    <AdminShell admin={admin} storeName="Varam House">
+      <NewOrderListener />
       {children}
     </AdminShell>
   );

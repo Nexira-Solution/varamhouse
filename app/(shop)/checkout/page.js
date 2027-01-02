@@ -3,49 +3,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Script from 'next/script';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
 import { useCart, cartKey, formatSelections } from '@/components/CartContext';
 import { formatINR, formatINRPrecise } from '@/lib/utils';
 import { INDIAN_STATES } from '@/lib/indianStates';
 
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const INK = '#24052F';           // deep plum text
-const INK_SOFT = '#7A6685';      // muted plum-gray
-const PURPLE = '#4B087A';        // royal purple (headings, prices, links)
-const GOLD = '#F7B900';          // main buttons
-const WASH = '#F3E6F8';          // very light lavender fill
-const LINE = '#D9B4E8';          // lavender borders
-const PAPER = '#FFF5E8';         // ivory
-const RUST = '#B0503A';          // kept as-is: errors need to read as warnings
-const RUST_WASH = '#FBEAE6';
-const PURPLE_DISABLED = '#B9A0C9'; // muted purple for the disabled Apply button
-const GOLD_DISABLED = '#EBD9A0';   // muted gold for the disabled submit button
-const FONT_SERIF = "Georgia, 'Times New Roman', serif";
-
-const inputClass =
-  'w-full text-sm outline-none transition-colors px-3.5 py-2.5';
-const inputStyle = { border: `1px solid ${LINE}`, borderRadius: '3px', color: INK, background: PAPER };
-
-const sectionHeadClass = 'text-[11px] font-medium uppercase tracking-[0.18em] mb-4';
-
-function SSRKInput({ placeholder, type = 'text', value, onChange, autoComplete, inputMode, maxLength }) {
-  return (
-    <input
-      type={type}
-      placeholder={placeholder}
-      autoComplete={autoComplete}
-      inputMode={inputMode}
-      maxLength={maxLength}
-      value={value}
-      onChange={onChange}
-      className={inputClass}
-      style={inputStyle}
-    />
-  );
-}
-
-// Same line shape for the stock check and the order APIs, so the server sees
-// exactly what is in the cart (options + price source included).
 function toApiLine(i) {
   return {
     productId: i.productId,
@@ -54,33 +18,42 @@ function toApiLine(i) {
     qty: i.qty,
     sleeveType: i.sleeveType || '',
     zipType: i.zipType || '',
-    // Admin-defined option groups: [{ group, choice }]
     customSelections: i.customSelections || [],
     pantOption: i.pantOption,
     shawlOption: i.shawlOption,
-    // 'discount' only for lines added from the Discounts section; the server
-    // re-checks the discount is live and prices it itself.
     priceSource: i.priceSource === 'discount' ? 'discount' : 'regular',
     isCombo: i.isCombo || false,
     comboId: i.comboId,
-    // Color-pack: server uses packSize + colors to verify pieces, stock and price.
     ...(i.packDetails ? { packDetails: i.packDetails } : {}),
   };
 }
 
 export default function CheckoutPage() {
   const {
-    items, subtotal, totalPieces, clearCart, updateQty, removeItem, setItemStock,
-    taxBreakdown, taxLoading, taxError
+    items,
+    subtotal,
+    totalPieces,
+    clearCart,
+    updateQty,
+    removeItem,
+    setItemStock,
+    taxBreakdown,
+    taxLoading,
+    taxError,
   } = useCart();
   const router = useRouter();
   const [form, setForm] = useState({
-    name: '', phone: '', email: '',
-    line1: '', line2: '', city: '', state: '', pincode: '', landmark: ''
+    name: '',
+    phone: '',
+    email: '',
+    line1: '',
+    line2: '',
+    city: '',
+    state: '',
+    pincode: '',
+    landmark: '',
   });
 
-  // Coupon: `coupon` is what the user types, `appliedCoupon` is only set
-  // after the server confirms the code is valid.
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
@@ -98,11 +71,6 @@ export default function CheckoutPage() {
   const discountedSubtotal = subtotal - discount;
   const total = shipping !== null ? Math.round(discountedSubtotal + shipping) : null;
 
-  // Physical pieces across the cart (fallback weight only).
-  const totalQty = totalPieces;
-
-  // Lines sent to the shipping API. The server looks up each product's / combo's
-  // weight from the database, so only identifiers + quantities are sent.
   const shippingItems = useMemo(
     () =>
       items.map((i) => ({
@@ -123,40 +91,42 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subtotal: discountedSubtotal,
-          totalQty,
+          totalQty: totalPieces,
           state: form.state,
-          items: shippingItems
-        })
+          items: shippingItems,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
         setShipping(data.shippingCost);
         setFreeShippingAbove(data.freeShippingAbove);
         setDeliverable(data.deliverable !== false);
-      } else {
-        toast.error(data.error || 'Could not calculate shipping');
       }
     } catch {
       toast.error('Could not calculate shipping');
     } finally {
       setShippingLoading(false);
     }
-  }, [discountedSubtotal, totalQty, form.state, shippingItems]);
+  }, [discountedSubtotal, totalPieces, form.state, shippingItems]);
 
-  useEffect(() => { fetchShipping(); }, [fetchShipping]);
+  useEffect(() => {
+    fetchShipping();
+  }, [fetchShipping]);
 
-  function update(field, value) { setForm((f) => ({ ...f, [field]: value })); }
+  const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
   async function applyCoupon(codeArg) {
     const code = (typeof codeArg === 'string' ? codeArg : coupon).trim();
-    if (!code) { toast.error('Enter a coupon code'); return; }
-
+    if (!code) {
+      toast.error('Enter a coupon code');
+      return;
+    }
     setApplyingCoupon(true);
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, subtotal })
+        body: JSON.stringify({ code, subtotal }),
       });
       const data = await res.json();
       if (data.valid) {
@@ -170,7 +140,7 @@ export default function CheckoutPage() {
         toast.error(data.message || 'Invalid coupon');
       }
     } catch {
-      toast.error('Could not apply coupon, please try again');
+      toast.error('Could not apply coupon');
     } finally {
       setApplyingCoupon(false);
     }
@@ -182,19 +152,15 @@ export default function CheckoutPage() {
     setCoupon('');
   }
 
-  // If the cart changes after a coupon is applied, re-check it so the
-  // discount never goes stale (min order value, percent amount, etc.).
   useEffect(() => {
     if (appliedCoupon) applyCoupon(appliedCoupon);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal]);
 
-  // Shows a server order error. Missing-option errors get a clear next step,
-  // because the fix is on the cart line, not on this page.
   function showOrderError(message, fallback) {
     const msg = message || fallback;
     if (/please select/i.test(msg)) {
-      toast.error(`${msg}. Remove this item from your cart and add it again with all options chosen.`, { duration: 7000 });
+      toast.error(`${msg}. Remove this item and add it again with all options selected.`, { duration: 7000 });
     } else {
       toast.error(msg, { duration: 5000 });
     }
@@ -207,25 +173,17 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: items.map((i) => ({
-            ...toApiLine(i),
-            name: i.name,
-            packKey: i.packKey,
-          })),
+          items: items.map((i) => ({ ...toApiLine(i), name: i.name, packKey: i.packKey })),
         }),
       });
       const data = await res.json();
-
       if (!res.ok) {
-        toast.error(data.error || 'Could not verify stock, please try again');
+        toast.error(data.error || 'Could not verify stock');
         return false;
       }
-
       if (data.valid) return true;
 
       data.issues.forEach((issue) => {
-        // Find the exact cart line this issue is about. Prefer an exact key match;
-        // otherwise match on ids (the server may not echo options back).
         const exact = items.find((i) => cartKey(i) === cartKey(issue));
         const loose = items.find(
           (i) =>
@@ -238,31 +196,20 @@ export default function CheckoutPage() {
         const key = cartKey(exact || loose || issue);
 
         if (issue.reason === 'unavailable' || issue.reason === 'out_of_stock') {
-          toast.error(`${issue.name || 'An item'} is out of stock and was removed from your cart`);
+          toast.error(`${issue.name || 'An item'} is out of stock and was removed`);
           removeItem(key);
         } else if (issue.reason === 'insufficient_stock') {
-          toast.error(`Only ${issue.availableStock} left of ${issue.name || 'an item'} — quantity adjusted`);
+          toast.error(`Only ${issue.availableStock} left — quantity adjusted`);
           updateQty(key, issue.availableStock);
           setItemStock(key, issue.availableStock);
-        } else if (issue.reason === 'options_required') {
-          // Usually an old cart line saved before options existed (or options the admin changed).
-          toast.error(
-            `${issue.name || 'An item'} needs its options selected (like sleeve type). It was removed from your cart. Please add it again.`,
-            { duration: 7000 }
-          );
-          removeItem(key);
-        } else if (issue.reason === 'discount_ended') {
-          toast.error(
-            `The offer on ${issue.name || 'an item'} has ended. It was removed from your cart. Please add it again at the current price.`,
-            { duration: 6000 }
-          );
+        } else if (issue.reason === 'options_required' || issue.reason === 'discount_ended') {
+          toast.error(`${issue.name || 'An item'} needs to be added again from the product page.`, { duration: 6000 });
           removeItem(key);
         }
       });
-
       return false;
     } catch {
-      toast.error('Could not verify stock, please try again');
+      toast.error('Could not verify stock');
       return false;
     } finally {
       setCheckingStock(false);
@@ -270,20 +217,29 @@ export default function CheckoutPage() {
   }
 
   async function placeOrder() {
-    if (submitting) return; // guard against double taps
+    if (submitting) return;
     if (!form.name || !form.phone || !form.line1 || !form.city || !form.state || !form.pincode) {
-      toast.error('Please fill all required fields'); return;
-    }
-    if (!deliverable) { toast.error(`Sorry, we don't deliver to ${form.state} yet`); return; }
-    if (items.length === 0) { toast.error('Your cart is empty'); return; }
-    if (taxLoading || !taxBreakdown || taxError) {
-      toast.error(taxError || 'Tax breakdown is still being calculated. Please wait.');
+      toast.error('Please fill all required shipping details');
       return;
     }
-    if (shipping === null) { toast.error('Shipping is still being calculated, please wait'); return; }
+    if (!deliverable) {
+      toast.error(`Sorry, we don't deliver to ${form.state} yet`);
+      return;
+    }
+    if (items.length === 0) {
+      toast.error('Your shopping bag is empty');
+      return;
+    }
+    if (taxLoading || !taxBreakdown || taxError) {
+      toast.error(taxError || 'Tax breakdown is still calculating');
+      return;
+    }
+    if (shipping === null) {
+      toast.error('Shipping is still calculating');
+      return;
+    }
 
     setSubmitting(true);
-
     const stockOk = await validateStockBeforeOrder();
     if (!stockOk) {
       setSubmitting(false);
@@ -295,16 +251,11 @@ export default function CheckoutPage() {
     try {
       if (paymentMethod === 'razorpay') {
         if (typeof window === 'undefined' || !window.Razorpay) {
-          toast.error('Payment window is still loading. Please try again in a moment.');
+          toast.error('Payment window is still loading. Please try again.');
           setSubmitting(false);
           return;
         }
 
-        // Server recomputes the total (shipping from DB-derived weights
-        // and the delivery state) and stashes the order payload so the
-        // webhook can create the order even if this tab closes early.
-        // `expectedTotal` is only a safety check: on mismatch the server
-        // answers 409 and the Razorpay popup never opens.
         const orderRes = await fetch('/api/payment/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -313,8 +264,8 @@ export default function CheckoutPage() {
             customer: { name: form.name, phone: form.phone, email: form.email },
             shippingAddress: form,
             couponCode: appliedCoupon,
-            expectedTotal: total
-          })
+            expectedTotal: total,
+          }),
         });
         const orderData = await orderRes.json();
         if (!orderRes.ok) {
@@ -328,15 +279,12 @@ export default function CheckoutPage() {
           key: orderData.keyId,
           amount: orderData.order.amount,
           currency: 'INR',
-          name: process.env.NEXT_PUBLIC_SITE_NAME || 'P.E.PALANIAPPA SILKS',
-          image: '/new-logo.png',
+          name: 'Varam House',
+          image: '/logo.png?v=varam',
           order_id: orderData.order.id,
           prefill: { name: form.name, contact: form.phone, email: form.email },
-          theme: { color: '#4B087A' },
+          theme: { color: '#211B1B' },
           handler: async function (response) {
-            // Fast path — if this fails or never runs, the webhook creates
-            // the same order server-side. /api/orders is idempotent on
-            // razorpayOrderId, so this is always safe to call.
             try {
               const finalRes = await fetch('/api/orders', {
                 method: 'POST',
@@ -349,8 +297,8 @@ export default function CheckoutPage() {
                   paymentMethod: 'razorpay',
                   razorpayOrderId: response.razorpay_order_id,
                   razorpayPaymentId: response.razorpay_payment_id,
-                  razorpaySignature: response.razorpay_signature
-                })
+                  razorpaySignature: response.razorpay_signature,
+                }),
               });
               const finalData = await finalRes.json();
               if (finalRes.ok) {
@@ -359,27 +307,21 @@ export default function CheckoutPage() {
                 return;
               }
             } catch {
-              // fall through to the "payment received" message below
+              // fallback message
             } finally {
               setSubmitting(false);
             }
-
-            // Money was taken but the fast path failed: the webhook still creates the order.
-            toast.error(
-              `Payment received — confirming your order. If it doesn't appear shortly, contact support with payment ID ${response.razorpay_payment_id}.`,
-              { duration: 8000 }
-            );
+            toast.error(`Payment received — confirming order. Reference: ${response.razorpay_payment_id}`, { duration: 8000 });
             clearCart();
             router.push('/');
           },
-          modal: { ondismiss: () => setSubmitting(false) }
+          modal: { ondismiss: () => setSubmitting(false) },
         });
 
         rzp.on?.('payment.failed', (resp) => {
-          toast.error(resp?.error?.description || 'Payment failed. Please try again.');
+          toast.error(resp?.error?.description || 'Payment failed');
           setSubmitting(false);
         });
-
         rzp.open();
       } else {
         const res = await fetch('/api/orders', {
@@ -390,12 +332,16 @@ export default function CheckoutPage() {
             customer: { name: form.name, phone: form.phone, email: form.email },
             shippingAddress: form,
             couponCode: appliedCoupon,
-            paymentMethod: 'cod'
-          })
+            paymentMethod: 'cod',
+          }),
         });
         const data = await res.json();
-        if (res.ok) { clearCart(); router.push(`/order-success/${data.order._id}`); }
-        else { showOrderError(data.error, 'Could not place order'); }
+        if (res.ok) {
+          clearCart();
+          router.push(`/order-success/${data.order._id}`);
+        } else {
+          showOrderError(data.error, 'Could not place order');
+        }
         setSubmitting(false);
       }
     } catch {
@@ -407,259 +353,193 @@ export default function CheckoutPage() {
   const placeOrderDisabled =
     submitting || shippingLoading || checkingStock || applyingCoupon || taxLoading || !taxBreakdown || !!taxError || shipping === null || !deliverable;
 
-  // Only show the "add ₹X more for free shipping" banner when a free-shipping
-  // threshold applies (> 0, already resolved for the chosen state) and the
-  // customer hasn't reached it.
   const amountToFreeShipping =
-    freeShippingAbove !== null && freeShippingAbove > 0
-      ? freeShippingAbove - discountedSubtotal
-      : 0;
-  const showFreeShippingBanner =
-    deliverable && shipping !== null && shipping > 0 && amountToFreeShipping > 0;
-
-  const applyDisabled = applyingCoupon || !coupon.trim();
+    freeShippingAbove !== null && freeShippingAbove > 0 ? freeShippingAbove - discountedSubtotal : 0;
 
   return (
-    <div className="max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-14" style={{ background: PAPER }}>
+    <div className="bg-[#FFF8F1] min-h-screen py-10 sm:py-16">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
 
-      <h1 className="text-[24px] sm:text-[28px] mb-7" style={{ fontFamily: FONT_SERIF, color: PURPLE }}>
-        Checkout
-      </h1>
-
-      {showFreeShippingBanner && (
-        <div
-          className="text-xs py-2.5 px-4 mb-6"
-          style={{ background: WASH, color: INK_SOFT, borderRadius: '3px' }}
-        >
-          Add <strong style={{ color: PURPLE }}>{formatINR(amountToFreeShipping)}</strong> more to get{' '}
-          <strong style={{ color: PURPLE }}>free shipping</strong>
-        </div>
-      )}
-
-      {!deliverable && form.state && (
-        <div
-          className="text-xs py-2.5 px-4 mb-6"
-          style={{ background: RUST_WASH, color: RUST, borderRadius: '3px' }}
-        >
-          Sorry, we don&apos;t deliver to <strong>{form.state}</strong> yet. Please choose another state.
-        </div>
-      )}
-
-      <div className="flex flex-col gap-8 sm:grid sm:grid-cols-2 sm:gap-12">
-
-        <div>
-          <p className={sectionHeadClass} style={{ color: PURPLE }}>Shipping Details</p>
-          <div className="space-y-3">
-            <SSRKInput placeholder="Full Name *" autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} />
-            <SSRKInput placeholder="Phone Number *" type="tel" inputMode="numeric" autoComplete="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
-            <SSRKInput placeholder="Email (optional)" type="email" autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
-            <SSRKInput placeholder="Address Line 1 *" autoComplete="address-line1" value={form.line1} onChange={(e) => update('line1', e.target.value)} />
-            <SSRKInput placeholder="Address Line 2" autoComplete="address-line2" value={form.line2} onChange={(e) => update('line2', e.target.value)} />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                placeholder="City *"
-                autoComplete="address-level2"
-                value={form.city}
-                onChange={(e) => update('city', e.target.value)}
-                className={inputClass}
-                style={inputStyle}
-              />
-              <select
-                autoComplete="address-level1"
-                value={form.state}
-                onChange={(e) => update('state', e.target.value)}
-                className={inputClass}
-                style={{ ...inputStyle, color: form.state ? INK : INK_SOFT }}
-              >
-                <option value="">State *</option>
-                {INDIAN_STATES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                placeholder="Pincode *"
-                inputMode="numeric"
-                maxLength={6}
-                autoComplete="postal-code"
-                value={form.pincode}
-                onChange={(e) => update('pincode', e.target.value)}
-                className={inputClass}
-                style={inputStyle}
-              />
-              <input
-                placeholder="Landmark"
-                value={form.landmark}
-                onChange={(e) => update('landmark', e.target.value)}
-                className={inputClass}
-                style={inputStyle}
-              />
-            </div>
+      <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
+        <div className="flex items-center justify-between mb-10 pb-6 border-b border-[#E8D6CB]">
+          <div>
+            <Link href="/cart" className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[#79665D] hover:text-[#211B1B] mb-2">
+              <ArrowLeft size={12} /> Return to Bag
+            </Link>
+            <h1 className="font-display text-3xl sm:text-5xl text-[#211B1B]">Checkout</h1>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 text-xs text-[#79665D]">
+            <Lock size={14} className="text-[#A77B68]" /> Secure Boutique Checkout
           </div>
         </div>
 
-        <div className="flex flex-col gap-8">
+        {deliverable && shipping !== null && shipping > 0 && amountToFreeShipping > 0 && (
+          <div className="mb-8 px-5 py-3 bg-[#FBE9DF] border border-[#D9BBA8] text-xs text-[#261E1C] rounded-[2px]">
+            Add <strong className="text-[#211B1B]">{formatINR(amountToFreeShipping)}</strong> more to enjoy{' '}
+            <strong>complimentary shipping</strong>.
+          </div>
+        )}
 
-          <div>
-            <p className={sectionHeadClass} style={{ color: PURPLE }}>Order Summary</p>
+        {!deliverable && form.state && (
+          <div className="mb-8 px-5 py-3 bg-[#FBEAE6] border border-[#E0B0A4] text-xs text-[#9C3F2D] rounded-[2px]">
+            Sorry, we do not currently deliver to <strong>{form.state}</strong>.
+          </div>
+        )}
 
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+        <div className="grid lg:grid-cols-12 gap-10 items-start">
+          {/* Left Form */}
+          <div className="lg:col-span-7 space-y-8">
+            <section className="bg-white border border-[#E8D6CB] p-6 sm:p-8 rounded-[2px]">
+              <p className="vh-eyebrow text-[10px] mb-5">01 · Contact &amp; Shipping Address</p>
+              <div className="space-y-4">
+                <input placeholder="Full Name *" autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} className="vh-input" />
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input placeholder="Phone Number *" type="tel" inputMode="numeric" autoComplete="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} className="vh-input" />
+                  <input placeholder="Email Address (optional)" type="email" autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} className="vh-input" />
+                </div>
+                <input placeholder="Address Line 1 *" autoComplete="address-line1" value={form.line1} onChange={(e) => update('line1', e.target.value)} className="vh-input" />
+                <input placeholder="Apartment, Suite, or Area (optional)" autoComplete="address-line2" value={form.line2} onChange={(e) => update('line2', e.target.value)} className="vh-input" />
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input placeholder="City *" autoComplete="address-level2" value={form.city} onChange={(e) => update('city', e.target.value)} className="vh-input" />
+                  <select autoComplete="address-level1" value={form.state} onChange={(e) => update('state', e.target.value)} className="vh-input">
+                    <option value="">Select State *</option>
+                    {INDIAN_STATES.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input placeholder="Pincode *" inputMode="numeric" maxLength={6} autoComplete="postal-code" value={form.pincode} onChange={(e) => update('pincode', e.target.value)} className="vh-input" />
+                  <input placeholder="Landmark (optional)" value={form.landmark} onChange={(e) => update('landmark', e.target.value)} className="vh-input" />
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-white border border-[#E8D6CB] p-6 sm:p-8 rounded-[2px]">
+              <p className="vh-eyebrow text-[10px] mb-5">02 · Payment Method</p>
+              <label className="flex items-center gap-3.5 p-4 border border-[#D9BBA8] bg-[#FBE9DF]/40 rounded-[2px] cursor-pointer">
+                <input
+                  type="radio"
+                  checked={paymentMethod === 'razorpay'}
+                  onChange={() => setPaymentMethod('razorpay')}
+                  style={{ accentColor: '#211B1B' }}
+                  className="w-4 h-4"
+                />
+                <div>
+                  <p className="text-sm font-medium text-[#211B1B]">Pay Online via Razorpay</p>
+                  <p className="text-xs text-[#79665D] mt-0.5">UPI, Credit / Debit Cards, Netbanking &amp; Wallets</p>
+                </div>
+              </label>
+            </section>
+          </div>
+
+          {/* Right Summary */}
+          <aside className="lg:col-span-5 bg-white border border-[#D9BBA8] p-6 sm:p-8 rounded-[2px] lg:sticky lg:top-28">
+            <p className="vh-eyebrow text-[10px] mb-5">Order Summary</p>
+
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-1 divide-y divide-[#E8D6CB]/70">
               {items.map((i) => {
                 const selText = formatSelections(i);
                 return (
-                  <div key={cartKey(i)} className="flex justify-between text-sm py-1 gap-2" style={{ color: INK_SOFT }}>
-                    <span className="min-w-0">
-                      <span className="block truncate">
-                        {i.name} ({[i.color, i.packDetails ? '' : i.size, i.sleeveType, i.zipType].filter(Boolean).join('/')}) ×{i.qty}
-                        {i.isCombo && i.pieces > 1 ? ` · ${i.qty * i.pieces} pcs` : ''}
-                      </span>
-                      {selText && (
-                        <span className="block text-xs truncate" style={{ opacity: 0.85 }}>{selText}</span>
-                      )}
+                  <div key={cartKey(i)} className="flex justify-between gap-3 pt-3 first:pt-0 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-display text-lg text-[#211B1B] truncate">{i.name}</p>
+                      <p className="text-xs text-[#79665D]">
+                        {[i.color, i.packDetails ? '' : i.size, `Qty ${i.qty}`].filter(Boolean).join(' · ')}
+                      </p>
+                      {selText && <p className="text-[11px] text-[#A77B68]">{selText}</p>}
+                    </div>
+                    <span className="text-sm font-medium text-[#211B1B] shrink-0">
+                      {formatINRPrecise(i.price * i.qty)}
                     </span>
-                    <span className="shrink-0" style={{ color: INK }}>{formatINRPrecise(i.price * i.qty)}</span>
                   </div>
                 );
               })}
             </div>
 
-            {/* Coupon: user types the code, then applies it */}
-            <div className="mt-4">
+            {/* Coupon */}
+            <div className="mt-6 pt-5 border-t border-[#E8D6CB]">
               <div className="flex gap-2">
                 <input
-                  placeholder="Coupon code"
+                  placeholder="Privilege / Coupon Code"
                   value={coupon}
                   disabled={Boolean(appliedCoupon) || applyingCoupon}
                   onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => e.key === 'Enter' && !appliedCoupon && applyCoupon()}
-                  autoCapitalize="characters"
-                  className={`${inputClass} flex-1 uppercase`}
-                  style={{ ...inputStyle, opacity: appliedCoupon ? 0.7 : 1 }}
+                  className="vh-input uppercase"
                 />
                 {appliedCoupon ? (
-                  <button
-                    type="button"
-                    onClick={removeCoupon}
-                    className="px-4 text-sm shrink-0 transition-colors"
-                    style={{ border: `1px solid ${LINE}`, color: INK_SOFT, background: PAPER, borderRadius: '3px' }}
-                  >
+                  <button type="button" onClick={removeCoupon} className="vh-btn-outline px-4 py-2 text-[10.5px]">
                     Remove
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => applyCoupon()}
-                    disabled={applyDisabled}
-                    className="px-4 text-sm shrink-0 transition-colors disabled:cursor-not-allowed"
-                    style={{
-                      border: `1px solid ${applyDisabled ? PURPLE_DISABLED : PURPLE}`,
-                      color: applyDisabled ? PURPLE_DISABLED : PURPLE,
-                      background: PAPER,
-                      borderRadius: '3px',
-                    }}
-                  >
-                    {applyingCoupon ? 'Applying…' : 'Apply'}
+                  <button type="button" onClick={() => applyCoupon()} disabled={applyingCoupon || !coupon.trim()} className="vh-btn-outline px-5 py-2 text-[10.5px]">
+                    {applyingCoupon ? '…' : 'Apply'}
                   </button>
                 )}
               </div>
               {appliedCoupon && (
-                <p className="text-xs mt-1.5" style={{ color: PURPLE }}>
-                  {appliedCoupon} applied. You saved {formatINR(discount)}
+                <p className="text-xs text-[#A77B68] mt-2">
+                  Code {appliedCoupon} applied — you save {formatINR(discount)}.
                 </p>
               )}
             </div>
 
-            <div style={{ height: '1px', background: LINE }} className="my-4" />
-
-            <div className="space-y-1.5 text-sm">
+            <div className="mt-5 pt-5 border-t border-[#E8D6CB] space-y-2.5 text-sm">
               {taxError ? (
-                <p role="alert" style={{ color: RUST }}>{taxError}</p>
+                <p className="text-[#B0503A] text-xs">{taxError}</p>
               ) : taxLoading || !taxBreakdown ? (
-                <p style={{ color: INK_SOFT }}>Loading tax breakdown…</p>
+                <p className="text-[#79665D] text-xs">Calculating taxes…</p>
               ) : (
                 <>
-                  <div className="flex justify-between" style={{ color: INK_SOFT }}>
-                    <span>Product Amount (excluding tax)</span>
-                    <span>{formatINRPrecise(taxBreakdown.baseAmount)}</span>
+                  <div className="flex justify-between text-[#79665D]">
+                    <span>Amount (excl. tax)</span>
+                    <span className="text-[#261E1C]">{formatINRPrecise(taxBreakdown.baseAmount)}</span>
                   </div>
-                  <div className="flex justify-between" style={{ color: INK_SOFT }}>
-                    <span>Tax Amount</span>
-                    <span>{formatINRPrecise(taxBreakdown.taxAmount)}</span>
+                  <div className="flex justify-between text-[#79665D]">
+                    <span>Tax</span>
+                    <span className="text-[#261E1C]">{formatINRPrecise(taxBreakdown.taxAmount)}</span>
                   </div>
-                  <div className="flex justify-between" style={{ color: INK_SOFT }}>
-                    <span>Product Total (including tax)</span>
-                    <span>{formatINRPrecise(subtotal)}</span>
+                  <div className="flex justify-between text-[#79665D]">
+                    <span>Subtotal (incl. tax)</span>
+                    <span className="text-[#261E1C]">{formatINRPrecise(subtotal)}</span>
                   </div>
                 </>
               )}
               {discount > 0 && (
-                <div className="flex justify-between" style={{ color: PURPLE }}>
-                  <span>Discount{appliedCoupon ? ` (${appliedCoupon})` : ''}</span>
+                <div className="flex justify-between text-[#A77B68]">
+                  <span>Discount</span>
                   <span>−{formatINR(discount)}</span>
                 </div>
               )}
-              <div className="flex justify-between" style={{ color: INK_SOFT }}>
+              <div className="flex justify-between text-[#79665D]">
                 <span>Shipping</span>
-                <span>
-                  {!deliverable
-                    ? <span style={{ color: RUST }}>Not available for {form.state}</span>
-                    : shippingLoading
-                      ? <span style={{ color: INK_SOFT, opacity: 0.6 }}>Calculating…</span>
-                      : shipping === 0
-                        ? <span style={{ color: PURPLE }}>Free</span>
-                        : shipping !== null
-                          ? formatINR(shipping)
-                          : <span style={{ color: INK_SOFT, opacity: 0.6 }}>—</span>
-                  }
+                <span className="text-[#261E1C]">
+                  {shippingLoading ? 'Calculating…' : shipping === 0 ? 'Complimentary' : shipping !== null ? formatINR(shipping) : '—'}
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-between mt-3 pt-3 text-base" style={{ borderTop: `1px solid ${LINE}` }}>
-              <span style={{ color: INK }}>Grand Total</span>
-              <span style={{ color: PURPLE, fontFamily: FONT_SERIF }}>
+            <div className="mt-5 pt-5 border-t border-[#D9BBA8] flex items-baseline justify-between">
+              <span className="text-xs uppercase tracking-[0.2em] text-[#261E1C] font-medium">Total Payable</span>
+              <span className="font-display text-3xl text-[#211B1B] font-medium">
                 {deliverable && total !== null ? formatINRPrecise(total) : '—'}
               </span>
             </div>
-          </div>
 
-          <div>
-            <p className={sectionHeadClass} style={{ color: PURPLE }}>Payment Method</p>
-            <label className="flex items-center gap-3 text-sm cursor-pointer" style={{ color: INK }}>
-              <input
-                type="radio"
-                checked={paymentMethod === 'razorpay'}
-                onChange={() => setPaymentMethod('razorpay')}
-                className="w-4 h-4"
-                style={{ accentColor: PURPLE }}
-              />
-              Pay Online (Cards / UPI / Netbanking)
-            </label>
-          </div>
+            <button onClick={placeOrder} disabled={placeOrderDisabled} className="vh-btn-primary w-full mt-6 py-4">
+              {submitting
+                ? checkingStock
+                  ? 'Verifying Availability…'
+                  : 'Placing Order…'
+                : total !== null
+                  ? `Place Order · ${formatINR(total)}`
+                  : 'Place Order'}
+            </button>
 
-          <button
-            onClick={placeOrder}
-            disabled={placeOrderDisabled}
-            className="w-full py-3.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed"
-            style={{
-              background: placeOrderDisabled ? GOLD_DISABLED : GOLD,
-              color: INK,
-              borderRadius: '4px',
-            }}
-          >
-            {submitting
-              ? (checkingStock ? 'Checking stock…' : 'Placing Order…')
-              : !deliverable
-                ? 'Not deliverable to this state'
-                : shippingLoading
-                  ? 'Calculating shipping…'
-                  : total !== null
-                    ? `Place Order — ${formatINR(total)}`
-                    : 'Place Order'
-            }
-          </button>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#79665D]">
+              <ShieldCheck size={13} className="text-[#A77B68]" /> Encrypted &amp; Verified Checkout
+            </p>
+          </aside>
         </div>
       </div>
     </div>

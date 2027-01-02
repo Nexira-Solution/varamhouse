@@ -162,25 +162,35 @@ export default function AdminReelsPage() {
         </form>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {reels.map((r) => (
-          <div key={r._id} className="card-soft overflow-hidden">
-            <div className="aspect-[9/16] bg-brand-cream overflow-hidden">
-              {r.thumbnail
-                ? <img src={r.thumbnail} alt={r.title} className="w-full h-full object-cover" />
-                : r.videoUrl
-                  ? <video src={r.videoUrl} className="w-full h-full object-cover" muted playsInline
-                      onMouseEnter={(e) => e.target.play()} onMouseLeave={(e) => { e.target.pause(); e.target.currentTime = 0; }} />
-                  : null
-              }
+      {reels.length === 0 ? (
+        <div className="bg-white border border-[#E8D6CB] rounded-[4px] p-12 text-center">
+          <Video size={30} strokeWidth={1.3} className="mx-auto text-[#A77B68] mb-3" />
+          <p className="font-display text-2xl text-[#211B1B]">No reels added yet</p>
+          <p className="text-sm text-[#79665D] mt-1.5 max-w-sm mx-auto">
+            Click &ldquo;Add Reel&rdquo; to upload your first video reel and showcase it on the homepage.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {reels.map((r) => (
+            <div key={r._id} className="card-soft overflow-hidden">
+              <div className="aspect-[9/16] bg-brand-cream overflow-hidden">
+                {r.thumbnail
+                  ? <img src={r.thumbnail} alt={r.title} className="w-full h-full object-cover" />
+                  : r.videoUrl
+                    ? <video src={r.videoUrl} className="w-full h-full object-cover" muted playsInline
+                        onMouseEnter={(e) => e.target.play()} onMouseLeave={(e) => { e.target.pause(); e.target.currentTime = 0; }} />
+                    : null
+                }
+              </div>
+              <div className="p-2 flex items-center justify-between">
+                <p className="text-xs line-clamp-1">{r.product?.name || r.title || 'Reel'}</p>
+                <button onClick={() => remove(r._id)} className="text-brand-magenta"><Trash2 size={14} /></button>
+              </div>
             </div>
-            <div className="p-2 flex items-center justify-between">
-              <p className="text-xs line-clamp-1">{r.product?.name || r.title || 'Reel'}</p>
-              <button onClick={() => remove(r._id)} className="text-brand-magenta"><Trash2 size={14} /></button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

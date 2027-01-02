@@ -2,33 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
+import { FloralDivider } from '@/components/MotionPrimitives';
 
-const GOLD = '#F7B900';       // buttons and premium details
-const PURPLE = '#4B087A';     // royal purple (headings, focus)
-const INK = '#24052F';        // deep plum text
-const INK_SOFT = '#7A6685';   // muted plum-gray
-const LINE = '#D9B4E8';       // lavender borders
+const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP || '919790908654';
+const FALLBACK_PRODUCTS = ['Sarees', 'Kurtis', 'Dresses', 'Ethnic Wear', 'Fusion Wear', 'Other'];
 
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP || '919487621526';
-
-const FALLBACK_PRODUCTS = ['Kurtis', 'Nighties', 'Innerwear', 'Other'];
-
-const inputClass =
-  'w-full px-4 py-3 text-sm bg-transparent outline-none transition-colors focus:border-[#4B087A]';
-
-const inputStyle = { color: INK, border: `1px solid ${LINE}` };
-
-// Defined OUTSIDE the page component so it isn't re-created on every render
-// (re-creating it caused inputs to lose focus after each keystroke).
 function Field({ error, children }) {
   return (
     <div>
       {children}
-      {error && (
-        <p className="text-[11px] mt-1" style={{ color: '#B00020' }}>
-          {error}
-        </p>
-      )}
+      {error && <p className="text-[11px] mt-1 text-[#9C3F2D]">{error}</p>}
     </div>
   );
 }
@@ -48,7 +31,6 @@ export default function BulkEnquiryPage() {
   });
   const [errors, setErrors] = useState({});
 
-  // Use the store's own categories as product types, if available
   useEffect(() => {
     fetch('/api/categories')
       .then((r) => r.json())
@@ -70,11 +52,10 @@ export default function BulkEnquiryPage() {
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Enter a valid email';
     if (!form.address.trim()) e.address = 'Please enter your address';
     if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = 'Enter a 6-digit pincode';
-    if (!/^\d{10}$/.test(form.phone.replace(/\D/g, '').slice(-10)))
-      e.phone = 'Enter a valid 10-digit phone number';
-    if (!form.product) e.product = 'Select a product type';
+    if (!/^\d{10}$/.test(form.phone.replace(/\D/g, '').slice(-10))) e.phone = 'Enter a valid 10-digit phone number';
+    if (!form.product) e.product = 'Select a collection';
     if (!form.quantity || Number(form.quantity) < 1) e.quantity = 'Enter the quantity required';
-    if (!form.agree) e.agree = 'Please accept the Terms & Conditions';
+    if (!form.agree) e.agree = 'Please accept the Terms & Privacy Policy';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -84,156 +65,78 @@ export default function BulkEnquiryPage() {
     if (!validate()) return;
 
     const lines = [
-      '*Bulk Order Enquiry*',
+      '*Varam House — Bulk / Bridal Enquiry*',
       '',
       `*Name:* ${form.name.trim()}`,
       `*Email:* ${form.email.trim()}`,
       `*Phone:* ${form.phone.trim()}`,
       `*Address:* ${form.address.trim()}`,
       `*Pincode:* ${form.pincode.trim()}`,
-      `*Product Type:* ${form.product}`,
+      `*Collection:* ${form.product}`,
       `*Quantity Required:* ${form.quantity}`,
     ];
     if (form.message.trim()) lines.push('', `*Message:* ${form.message.trim()}`);
 
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
   }
 
   return (
-    <main className="max-w-xl mx-auto px-4 py-10 sm:py-14">
-      <h1
-        className="text-2xl sm:text-3xl text-center tracking-[2px] uppercase mb-2"
-        style={{ color: PURPLE }}
-      >
-        Bulk Order Enquiry
-      </h1>
-      <div className="w-12 h-[2px] mx-auto mb-8" style={{ background: GOLD }} />
-      <p className="text-center text-sm mb-8" style={{ color: INK_SOFT }}>
-        Fill in your details and we&apos;ll get back to you on WhatsApp.
-      </p>
+    <div className="bg-[#FFF8F1] min-h-screen py-14 sm:py-20">
+      <main className="max-w-xl mx-auto px-5">
+        <div className="text-center mb-10">
+          <p className="vh-eyebrow">Bespoke &amp; Bulk</p>
+          <h1 className="font-display text-4xl sm:text-5xl text-[#211B1B] mt-2">
+            Bulk Order Enquiry
+          </h1>
+          <p className="text-sm text-[#79665D] mt-2">
+            Share your requirements and our stylists will reply on WhatsApp.
+          </p>
+          <FloralDivider className="mt-4" />
+        </div>
 
-      <form
-        onSubmit={onSubmit}
-        noValidate
-        className="space-y-4 p-5 sm:p-8"
-        style={{ border: `1px solid ${LINE}`, borderTop: `2px solid ${GOLD}` }}
-      >
-        <Field error={errors.name}>
-          <input
-            className={inputClass}
-            style={inputStyle}
-            placeholder="First Name*"
-            value={form.name}
-            onChange={(e) => update('name', e.target.value)}
-          />
-        </Field>
-
-        <Field error={errors.email}>
-          <input
-            type="email"
-            className={inputClass}
-            style={inputStyle}
-            placeholder="Email*"
-            value={form.email}
-            onChange={(e) => update('email', e.target.value)}
-          />
-        </Field>
-
-        <Field error={errors.address}>
-          <input
-            className={inputClass}
-            style={inputStyle}
-            placeholder="Full Address*"
-            value={form.address}
-            onChange={(e) => update('address', e.target.value)}
-          />
-        </Field>
-
-        <Field error={errors.pincode}>
-          <input
-            inputMode="numeric"
-            maxLength={6}
-            className={inputClass}
-            style={inputStyle}
-            placeholder="Pincode*"
-            value={form.pincode}
-            onChange={(e) => update('pincode', e.target.value.replace(/\D/g, ''))}
-          />
-        </Field>
-
-        <Field error={errors.phone}>
-          <input
-            type="tel"
-            inputMode="numeric"
-            maxLength={13}
-            className={inputClass}
-            style={inputStyle}
-            placeholder="Phone Number*"
-            value={form.phone}
-            onChange={(e) => update('phone', e.target.value.replace(/[^\d+\s]/g, ''))}
-          />
-        </Field>
-
-        <Field error={errors.product}>
-          <select
-            className={inputClass}
-            style={{ ...inputStyle, color: form.product ? INK : INK_SOFT }}
-            value={form.product}
-            onChange={(e) => update('product', e.target.value)}
-          >
-            <option value="">Product Type*</option>
-            {productTypes.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <Field error={errors.quantity}>
-          <input
-            type="number"
-            min="1"
-            inputMode="numeric"
-            className={inputClass}
-            style={inputStyle}
-            placeholder="Quantity Required*"
-            value={form.quantity}
-            onChange={(e) => update('quantity', e.target.value)}
-          />
-        </Field>
-
-        <textarea
-          rows={5}
-          className={inputClass}
-          style={inputStyle}
-          placeholder="Message"
-          value={form.message}
-          onChange={(e) => update('message', e.target.value)}
-        />
-
-        <Field error={errors.agree}>
-          <label className="flex items-start gap-2.5 text-[13px] cursor-pointer" style={{ color: INK }}>
-            <input
-              type="checkbox"
-              className="mt-0.5 w-4 h-4 accent-[#4B087A] shrink-0"
-              checked={form.agree}
-              onChange={(e) => update('agree', e.target.checked)}
-            />
-            <span>I agree to the Terms &amp; Conditions and Privacy Policy.*</span>
-          </label>
-        </Field>
-
-        <button
-          type="submit"
-          className="w-full flex items-center justify-center gap-2 py-3.5 text-sm font-semibold tracking-[1.5px] uppercase transition-opacity hover:opacity-85"
-          style={{ background: GOLD, color: INK, borderBottom: `2px solid ${PURPLE}` }}
-        >
-          <MessageCircle size={16} strokeWidth={1.75} />
-          Submit
-        </button>
-      </form>
-    </main>
+        <form onSubmit={onSubmit} noValidate className="bg-white border border-[#D9BBA8] p-6 sm:p-9 rounded-[2px] shadow-card space-y-4">
+          <Field error={errors.name}>
+            <input className="vh-input" placeholder="Full Name *" value={form.name} onChange={(e) => update('name', e.target.value)} />
+          </Field>
+          <Field error={errors.email}>
+            <input type="email" className="vh-input" placeholder="Email Address *" value={form.email} onChange={(e) => update('email', e.target.value)} />
+          </Field>
+          <Field error={errors.address}>
+            <input className="vh-input" placeholder="Full Address *" value={form.address} onChange={(e) => update('address', e.target.value)} />
+          </Field>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field error={errors.pincode}>
+              <input inputMode="numeric" maxLength={6} className="vh-input" placeholder="Pincode *" value={form.pincode} onChange={(e) => update('pincode', e.target.value.replace(/\D/g, ''))} />
+            </Field>
+            <Field error={errors.phone}>
+              <input type="tel" inputMode="numeric" maxLength={13} className="vh-input" placeholder="Phone Number *" value={form.phone} onChange={(e) => update('phone', e.target.value.replace(/[^\d+\s]/g, ''))} />
+            </Field>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field error={errors.product}>
+              <select className="vh-input" value={form.product} onChange={(e) => update('product', e.target.value)}>
+                <option value="">Collection *</option>
+                {productTypes.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </Field>
+            <Field error={errors.quantity}>
+              <input type="number" min="1" inputMode="numeric" className="vh-input" placeholder="Quantity Required *" value={form.quantity} onChange={(e) => update('quantity', e.target.value)} />
+            </Field>
+          </div>
+          <textarea rows={4} className="vh-input resize-none" placeholder="Additional notes, preferred shades or event date..." value={form.message} onChange={(e) => update('message', e.target.value)} />
+          <Field error={errors.agree}>
+            <label className="flex items-start gap-2.5 text-xs text-[#261E1C] cursor-pointer">
+              <input type="checkbox" className="mt-0.5 w-4 h-4 accent-[#211B1B]" checked={form.agree} onChange={(e) => update('agree', e.target.checked)} />
+              <span>I agree to the Terms of Service and Privacy Policy.</span>
+            </label>
+          </Field>
+          <button type="submit" className="vh-btn-primary w-full py-3.5">
+            <MessageCircle size={15} /> Send Enquiry on WhatsApp
+          </button>
+        </form>
+      </main>
+    </div>
   );
 }

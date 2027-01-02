@@ -2,20 +2,13 @@
 
 import { useState } from 'react';
 import { getYouTubeId } from '@/lib/youtube';
-
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const PURPLE = '#4B087A';     // royal purple: heading, active tab, status text
-const INK = '#24052F';        // deep purple for text
-const INK_FAINT = '#6E5A7C';  // muted purple-grey for secondary text
-const GOLD = '#F7B900';       // premium details
-const LINE = '#D9B4E8';       // soft lavender borders
-const PAPER = '#FFF5E8';      // ivory background
-const FONT_SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+import { Radio } from 'lucide-react';
+import { FloralDivider } from './MotionPrimitives';
 
 const TABS = [
   { key: 'yesterday', label: 'Yesterday', hint: 'Watch the replay' },
-  { key: 'today', label: 'Today', hint: 'Live now' },
-  { key: 'tomorrow', label: 'Tomorrow', hint: 'Coming up' },
+  { key: 'today', label: 'Today', hint: 'Live showcase' },
+  { key: 'tomorrow', label: 'Tomorrow', hint: 'Coming up next' },
 ];
 
 export default function LiveSection({ streams }) {
@@ -26,27 +19,29 @@ export default function LiveSection({ streams }) {
   }));
 
   const hasAny = slots.some((s) => s.id);
-
-  // Default to Today, else the first day that has a link.
-  // Hooks must run before any early return.
-  const initial = slots.find((s) => s.key === 'today' && s.id)?.key || slots.find((s) => s.id)?.key || 'today';
+  const initial =
+    slots.find((s) => s.key === 'today' && s.id)?.key ||
+    slots.find((s) => s.id)?.key ||
+    'today';
   const [active, setActive] = useState(initial);
 
-  // Hide the whole section if the admin hasn't added any link
   if (!hasAny) return null;
 
   const current = slots.find((s) => s.key === active);
 
   return (
-    <section className="max-w-4xl mx-auto px-4 py-14">
-      <h2
-        className="text-xl sm:text-2xl font-bold tracking-[3px] uppercase mb-6 text-center"
-        style={{ color: PURPLE, fontFamily: FONT_SANS }}
-      >
-        Watch Live
-      </h2>
+    <section className="max-w-4xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+      <div className="text-center mb-8">
+        <p className="vh-eyebrow inline-flex items-center gap-2">
+          <Radio size={12} className="text-[#A77B68]" /> Live Atelier
+        </p>
+        <h2 className="font-display text-3xl sm:text-4xl text-[#261E1C] mt-2">
+          Watch Us Live
+        </h2>
+        <FloralDivider className="mt-4" />
+      </div>
 
-      <div className="flex justify-center gap-2 mb-5">
+      <div className="flex justify-center gap-3 mb-6">
         {slots.map((s) => {
           const isActive = s.key === active;
           return (
@@ -55,15 +50,11 @@ export default function LiveSection({ streams }) {
               type="button"
               disabled={!s.id}
               onClick={() => setActive(s.key)}
-              className="px-4 py-2 text-[12px] font-bold tracking-[2px] uppercase transition-colors disabled:opacity-40"
-              style={{
-                fontFamily: FONT_SANS,
-                background: isActive ? PURPLE : PAPER,
-                color: isActive ? PAPER : INK,
-                border: `1px solid ${isActive ? PURPLE : LINE}`,
-                // gold underline marks the selected day
-                boxShadow: isActive ? `inset 0 -3px 0 ${GOLD}` : 'none',
-              }}
+              className={`px-5 py-2.5 text-[11px] font-medium tracking-[0.18em] uppercase rounded-[2px] border transition-all disabled:opacity-35 ${
+                isActive
+                  ? 'bg-[#211B1B] text-[#FFF8F1] border-[#211B1B]'
+                  : 'bg-white text-[#261E1C] border-[#D9BBA8] hover:border-[#A77B68]'
+              }`}
             >
               {s.label}
             </button>
@@ -73,7 +64,7 @@ export default function LiveSection({ streams }) {
 
       {current?.id ? (
         <div>
-          <div className="relative w-full aspect-video overflow-hidden" style={{ border: `1px solid ${LINE}` }}>
+          <div className="relative w-full aspect-video overflow-hidden rounded-[2px] border border-[#D9BBA8] shadow-luxe bg-[#211B1B]">
             <iframe
               key={current.id}
               src={`https://www.youtube-nocookie.com/embed/${current.id}?rel=0`}
@@ -84,15 +75,13 @@ export default function LiveSection({ streams }) {
               className="absolute inset-0 w-full h-full"
             />
           </div>
-          <p className="mt-3 text-center text-sm" style={{ fontFamily: FONT_SANS, color: INK }}>
-            <span className="font-bold" style={{ color: PURPLE }}>{current.hint}</span>
-            {current.title && <span style={{ color: INK_FAINT }}> · {current.title}</span>}
+          <p className="mt-4 text-center text-xs tracking-wide text-[#79665D]">
+            <span className="font-medium text-[#A77B68] uppercase tracking-[0.15em]">{current.hint}</span>
+            {current.title && <span> · {current.title}</span>}
           </p>
         </div>
       ) : (
-        <p className="text-center text-sm" style={{ color: INK_FAINT, fontFamily: FONT_SANS }}>
-          Nothing scheduled.
-        </p>
+        <p className="text-center text-sm text-[#79665D]">Nothing scheduled for this slot.</p>
       )}
     </section>
   );

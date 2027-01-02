@@ -5,11 +5,11 @@ import Link from 'next/link';
 import ProductCard from './ProductCard';
 
 // Design tokens: shared royal purple / gold / ivory theme
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const PURPLE = '#4B087A';
-const GOLD = '#F7B900';
-const INK_FAINT = '#6E5A7C';
-const HAIRLINE = '#D9B4E8';
+// Palette: #A77B68 #EFC0AB #FFF8F1 #261E1C #D9BBA8
+const PURPLE = '#A77B68';
+const GOLD = '#EFC0AB';
+const INK_FAINT = '#79665D';
+const HAIRLINE = '#D9BBA8';
 
 const TABS = [
   { key: 'new',  label: 'New Arrivals' },
@@ -67,7 +67,7 @@ export default function ProductTabs({ activeSellers, bestSellers, topSellers }) 
       <div className="mt-12 flex justify-center">
         <Link
           href="/products"
-          className="inline-flex items-center gap-2 text-[12px] font-semibold tracking-[2px] uppercase px-8 py-3 rounded-full transition-colors bg-[#F7B900] hover:bg-[#4B087A] text-[#24052F] hover:text-[#FFF5E8]"
+          className="inline-flex items-center gap-2 text-[12px] font-semibold tracking-[2px] uppercase px-8 py-3 rounded-full transition-colors bg-[#EFC0AB] hover:bg-[#A77B68] text-[#261E1C] hover:text-[#FFF8F1]"
         >
           Shop Now
         </Link>

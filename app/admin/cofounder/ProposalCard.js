@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { Check, X, Undo2 } from 'lucide-react';
 
 // Same tokens as AdminShell
-const INK = '#24052F';       // deep plum text
-const INK_SOFT = '#7A6685';  // muted plum-gray secondary text
-const PURPLE = '#4B087A';    // royal purple (primary)
-const GOLD = '#F7B900';      // buttons and premium details
-const LINE = '#D9B4E8';      // lavender borders
-const PAPER = '#FFF5E8';     // ivory
+const INK = '#261E1C';       // deep plum text
+const INK_SOFT = '#79665D';  // muted plum-gray secondary text
+const PURPLE = '#A77B68';    // royal purple (primary)
+const GOLD = '#EFC0AB';      // buttons and premium details
+const LINE = '#D9BBA8';      // lavender borders
+const PAPER = '#FFF8F1';     // ivory
 
 const RISK = {
   low: { label: 'Low risk', bg: '#EFE0F7', fg: PURPLE },
-  medium: { label: 'Medium risk', bg: '#FFF0C2', fg: '#7A5A00' },
+  medium: { label: 'Medium risk', bg: '#F7D5C5', fg: '#7A5A00' },
   high: { label: 'High risk', bg: '#F7DEDB', fg: '#A33' },
 };
 

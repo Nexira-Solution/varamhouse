@@ -1,13 +1,13 @@
 'use client';
 
 // Design tokens: same royal purple / gold / ivory system as the rest of the storefront.
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const INK = '#24052F';        // deep purple for text
-const INK_SOFT = '#6E5A7C';   // muted purple-grey for secondary text
-const PURPLE = '#4B087A';     // selected chips, low-stock notes
-const LINE = '#D9B4E8';       // soft lavender borders
-const PAPER = '#FFF5E8';      // ivory background
-const WASH = '#F6EAF9';       // image placeholder fill (light lavender tint)
+// Palette: #A77B68 #EFC0AB #FFF8F1 #261E1C #D9BBA8
+const INK = '#261E1C';        // deep purple for text
+const INK_SOFT = '#79665D';   // muted purple-grey for secondary text
+const PURPLE = '#A77B68';     // selected chips, low-stock notes
+const LINE = '#D9BBA8';       // soft lavender borders
+const PAPER = '#FFF8F1';      // ivory background
+const WASH = '#FBE9DF';       // image placeholder fill (light lavender tint)
 const DISABLED = '#B9A6C6';   // text on sold-out options
 
 function AddonSelector({ label, options, activeId, onChange, formatINR }) {

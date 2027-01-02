@@ -1,57 +1,91 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 
 const WishlistContext = createContext(null);
 const STORAGE_KEY = 'lb_wishlist_v1';
 
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
 const toastStyle = {
-  fontSize: '13px',
-  fontWeight: 600,
-  color: '#24052F',
-  background: '#FFF5E8',
-  borderRadius: '4px',
-  padding: '10px 14px',
-  boxShadow: '0 2px 12px rgba(36,5,47,0.12)',
-  borderLeft: '3px solid #F7B900',
+  fontFamily: 'var(--font-body), Outfit, sans-serif',
+  fontSize: '12.5px',
+  fontWeight: 500,
+  color: '#FFF8F1',
+  background: '#211B1B',
+  borderRadius: '2px',
+  padding: '11px 16px',
+  boxShadow: '0 10px 30px -10px rgba(33, 27, 27, 0.35)',
+  borderLeft: '2px solid #EFC0AB',
 };
 
 export function WishlistProvider({ children }) {
   const [wishlist, setWishlist] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const wishlistRef = useRef([]);
+
+  const commit = useCallback((next) => {
+    wishlistRef.current = next;
+    setWishlist(next);
+  }, []);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setWishlist(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) commit(parsed);
+      }
     } catch {}
     setLoaded(true);
-  }, []);
+  }, [commit]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlist));
+    if (loaded) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlist));
+      } catch {}
+    }
   }, [wishlist, loaded]);
 
-  const addToWishlist = useCallback((productId) => {
-    setWishlist((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
-    toast.success('Added to wishlist', {
-      style: toastStyle,
-      iconTheme: { primary: '#4B087A', secondary: '#FFF5E8' },
-    });
-  }, []);
+  const addToWishlist = useCallback(
+    (productId) => {
+      if (wishlistRef.current.includes(productId)) return;
+      commit([...wishlistRef.current, productId]);
+      toast.success('Saved to wishlist', {
+        id: 'wishlist-toast',
+        style: toastStyle,
+        iconTheme: { primary: '#EFC0AB', secondary: '#211B1B' },
+      });
+    },
+    [commit]
+  );
 
-  const removeFromWishlist = useCallback((productId) => {
-    setWishlist((prev) => prev.filter((id) => id !== productId));
-    toast('Removed from wishlist', { icon: '💔', style: { ...toastStyle, borderLeftColor: '#D9B4E8' } });
-  }, []);
+  const removeFromWishlist = useCallback(
+    (productId) => {
+      if (!wishlistRef.current.includes(productId)) return;
+      commit(wishlistRef.current.filter((id) => id !== productId));
+      toast('Removed from wishlist', {
+        id: 'wishlist-toast',
+        style: { ...toastStyle, borderLeftColor: '#D9BBA8' },
+      });
+    },
+    [commit]
+  );
 
-  const toggleWishlist = useCallback((productId) => {
-    setWishlist((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
-    );
-  }, []);
+  const toggleWishlist = useCallback(
+    (productId) => {
+      const exists = wishlistRef.current.includes(productId);
+      const next = exists
+        ? wishlistRef.current.filter((id) => id !== productId)
+        : [...wishlistRef.current, productId];
+      commit(next);
+      toast(exists ? 'Removed from wishlist' : 'Saved to wishlist', {
+        id: 'wishlist-toast',
+        style: exists ? { ...toastStyle, borderLeftColor: '#D9BBA8' } : toastStyle,
+      });
+    },
+    [commit]
+  );
 
   const isWishlisted = useCallback((productId) => wishlist.includes(productId), [wishlist]);
 

@@ -1,42 +1,57 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { formatINR } from '@/lib/utils';
-import { IndianRupee, ShoppingCart, Package, AlertTriangle } from 'lucide-react';
+import { IndianRupee, ShoppingCart, Package, AlertTriangle, ArrowRight } from 'lucide-react';
 
-// Theme: #4B087A (royal purple), #F7B900 (gold), #FFF5E8 (ivory), #24052F (deep plum), #D9B4E8 (lavender)
-const INK = '#24052F';          // primary text
-const INK_SOFT = '#7A6685';     // muted text (derived plum-gray)
-const GOLD = '#F7B900';         // accent (gold) - icons
-const LINE = '#D9B4E8';         // borders / dividers (lavender)
-const PAPER = '#FFF5E8';        // card background (ivory)
-const PURPLE = '#4B087A';       // royal purple (chart line, key numbers)
-const RUST = '#B0503A';         // errors
-const FONT_SERIF = "Georgia, 'Times New Roman', serif";
-
-function StatCell({ icon: Icon, label, value, sub }) {
+function StatCard({ icon: Icon, label, value, sub, highlight = false }) {
   return (
-    <div className="p-4 sm:p-5" style={{ background: PAPER }}>
-      <div className="flex items-center gap-1.5 mb-2.5">
-        <Icon size={13} strokeWidth={1.75} style={{ color: GOLD }} />
-        <p className="text-xs" style={{ color: INK_SOFT }}>{label}</p>
+    <div
+      className={`p-6 rounded-[4px] border transition-shadow hover:shadow-soft ${
+        highlight
+          ? 'bg-[#211B1B] text-[#FFF8F1] border-[#211B1B]'
+          : 'bg-[#FBE9DF]/55 text-[#261E1C] border-[#E8D6CB]'
+      }`}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <p className={`text-[10.5px] uppercase tracking-[0.2em] ${highlight ? 'text-[#EFC0AB]' : 'text-[#79665D]'}`}>
+          {label}
+        </p>
+        <span
+          className={`w-8 h-8 rounded-full flex items-center justify-center ${
+            highlight ? 'bg-[#EFC0AB]/15 text-[#EFC0AB]' : 'bg-[#FFF8F1] text-[#A77B68] border border-[#E8D6CB]'
+          }`}
+        >
+          <Icon size={15} strokeWidth={1.6} />
+        </span>
       </div>
-      <p className="text-[22px] sm:text-[26px] leading-none" style={{ color: INK, fontFamily: FONT_SERIF }}>
-        {value}
-      </p>
-      {sub && <p className="text-xs mt-2" style={{ color: INK_SOFT }}>{sub}</p>}
+      <p className="font-display text-3xl sm:text-4xl font-medium leading-none">{value}</p>
+      {sub && (
+        <p className={`text-xs mt-2.5 ${highlight ? 'text-[#FFF8F1]/65' : 'text-[#79665D]'}`}>{sub}</p>
+      )}
     </div>
   );
 }
 
-function Panel({ title, icon: Icon, children }) {
+function Panel({ title, icon: Icon, actionHref, actionLabel, children }) {
   return (
-    <section className="p-5" style={{ background: PAPER, border: `1px solid ${LINE}`, borderRadius: '2px' }}>
-      <h2 className="flex items-center gap-2 text-sm mb-4" style={{ color: INK }}>
-        {Icon && <Icon size={15} strokeWidth={1.75} style={{ color: GOLD }} />}
-        {title}
-      </h2>
+    <section className="p-6 bg-white border border-[#E8D6CB] rounded-[4px]">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="flex items-center gap-2 font-display text-2xl text-[#211B1B]">
+          {Icon && <Icon size={17} strokeWidth={1.6} className="text-[#A77B68]" />}
+          {title}
+        </h2>
+        {actionHref && (
+          <Link
+            href={actionHref}
+            className="inline-flex items-center gap-1 text-[10.5px] uppercase tracking-[0.18em] text-[#A77B68] hover:text-[#211B1B] transition-colors"
+          >
+            {actionLabel} <ArrowRight size={12} />
+          </Link>
+        )}
+      </div>
       {children}
     </section>
   );
@@ -49,7 +64,6 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-
     fetch('/api/admin/dashboard')
       .then(async (r) => {
         if (!r.ok) {
@@ -67,149 +81,146 @@ export default function AdminDashboard() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-
     return () => {
       cancelled = true;
     };
   }, []);
 
   if (loading) {
-    return <p className="text-sm" style={{ color: INK_SOFT }}>Loading dashboard…</p>;
-  }
-
-  if (error) {
     return (
-      <div className="p-5" style={{ background: PAPER, border: `1px solid ${RUST}`, borderRadius: '2px' }}>
-        <p className="text-sm font-medium mb-1" style={{ color: RUST }}>Failed to load dashboard</p>
-        <p className="text-sm" style={{ color: INK }}>{error}</p>
-        <p className="text-xs mt-2" style={{ color: INK_SOFT }}>
-          If this says "Unauthorized", your admin session may have expired — try logging in again.
-        </p>
+      <div className="space-y-6 animate-pulse">
+        <div className="h-10 w-56 bg-[#FBE9DF] rounded-[2px]" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 bg-[#FBE9DF] rounded-[4px]" />
+          ))}
+        </div>
+        <div className="h-72 bg-[#FBE9DF] rounded-[4px]" />
       </div>
     );
   }
 
-  if (!data) {
-    return <p className="text-sm" style={{ color: INK_SOFT }}>No dashboard data available.</p>;
+  if (error) {
+    return (
+      <div className="p-6 bg-[#FBEAE6] border border-[#E0B0A4] rounded-[4px]">
+        <p className="text-sm font-medium text-[#9C3F2D]">Failed to load dashboard</p>
+        <p className="text-xs text-[#261E1C] mt-1">{error}</p>
+      </div>
+    );
   }
 
-  return (
-    <div>
-      <h1 className="text-[24px] sm:text-[28px] mb-6" style={{ fontFamily: FONT_SERIF, color: INK }}>
-        Dashboard
-      </h1>
+  if (!data) return null;
 
-      {/* Stats: one bordered strip, cells separated by hairlines */}
-      <div
-        className="grid grid-cols-2 sm:grid-cols-4 gap-px mb-6 overflow-hidden"
-        style={{ background: LINE, border: `1px solid ${LINE}`, borderRadius: '2px' }}
-      >
-        <StatCell
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="vh-eyebrow text-[10px]">Overview</p>
+          <h1 className="font-display text-4xl text-[#211B1B] mt-1">Welcome Back</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/admin/products/new" className="vh-btn-primary py-2.5 px-5 text-[10.5px]">
+            + Add Product
+          </Link>
+          <Link href="/admin/orders" className="vh-btn-outline py-2.5 px-5 text-[10.5px]">
+            Manage Orders
+          </Link>
+        </div>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <StatCard
+          highlight
           icon={IndianRupee}
-          label="Today's sales"
+          label="Today's Sales"
           value={formatINR(data.today?.sales ?? 0)}
-          sub={`${data.today?.orders ?? 0} orders`}
+          sub={`${data.today?.orders ?? 0} orders today`}
         />
-        <StatCell
+        <StatCard
           icon={IndianRupee}
-          label="Weekly sales"
+          label="Weekly Sales"
           value={formatINR(data.week?.sales ?? 0)}
           sub={`${data.week?.orders ?? 0} orders`}
         />
-        <StatCell
+        <StatCard
           icon={IndianRupee}
-          label="Monthly sales"
+          label="Monthly Sales"
           value={formatINR(data.month?.sales ?? 0)}
           sub={`${data.month?.orders ?? 0} orders`}
         />
-        <StatCell
+        <StatCard
           icon={ShoppingCart}
-          label="Pending orders"
+          label="Pending Orders"
           value={data.pendingOrders ?? 0}
-          sub="Need action"
+          sub="Awaiting fulfillment"
         />
       </div>
 
-      <div className="mb-6">
-        <Panel title="Sales trend (last 14 days)">
-          {data.trend?.length ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={data.trend} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={LINE} vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: LINE }}
-                  tick={{ fill: INK_SOFT }}
-                />
-                <YAxis
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: INK_SOFT }}
-                />
-                <Tooltip
-                  formatter={(v) => formatINR(v)}
-                  contentStyle={{
-                    background: PAPER,
-                    border: `1px solid ${LINE}`,
-                    borderRadius: 2,
-                    fontSize: 12,
-                    color: INK,
-                    boxShadow: 'none',
-                  }}
-                  labelStyle={{ color: INK_SOFT }}
-                  cursor={{ stroke: LINE }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="sales"
-                  stroke={PURPLE}
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4, fill: GOLD, stroke: PAPER, strokeWidth: 2 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-sm" style={{ color: INK_SOFT }}>No trend data available.</p>
-          )}
-        </Panel>
-      </div>
+      {/* Sales Chart */}
+      <Panel title="Sales Overview (Last 14 Days)" actionHref="/admin/reports" actionLabel="View Reports">
+        {data.trend?.length ? (
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={data.trend} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E8D6CB" vertical={false} />
+              <XAxis dataKey="date" fontSize={11} tickLine={false} axisLine={{ stroke: '#E8D6CB' }} tick={{ fill: '#79665D' }} />
+              <YAxis fontSize={11} tickLine={false} axisLine={false} tick={{ fill: '#79665D' }} />
+              <Tooltip
+                formatter={(v) => formatINR(v)}
+                contentStyle={{
+                  background: '#211B1B',
+                  border: '1px solid #EFC0AB',
+                  borderRadius: 2,
+                  fontSize: 12,
+                  color: '#FFF8F1',
+                }}
+                labelStyle={{ color: '#EFC0AB' }}
+              />
+              <Line
+                type="monotone"
+                dataKey="sales"
+                stroke="#A77B68"
+                strokeWidth={2.2}
+                dot={false}
+                activeDot={{ r: 5, fill: '#EFC0AB', stroke: '#211B1B', strokeWidth: 2 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="text-sm text-[#79665D]">No trend data available yet.</p>
+        )}
+      </Panel>
 
-      <div className="grid sm:grid-cols-2 gap-6">
-        <Panel title="Top selling products" icon={Package}>
+      {/* Lists */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Panel title="Top Selling Pieces" icon={Package} actionHref="/admin/products" actionLabel="All Products">
           {data.topProducts?.length ? (
-            <ul>
-              {data.topProducts.map((p, i) => (
-                <li
-                  key={p._id}
-                  className="flex justify-between gap-3 py-2.5 text-sm"
-                  style={{ borderTop: i === 0 ? 'none' : `1px solid ${LINE}` }}
-                >
-                  <span style={{ color: INK }}>{p.name}</span>
-                  <span className="shrink-0 font-medium" style={{ color: PURPLE }}>{p.soldCount} sold</span>
+            <ul className="divide-y divide-[#E8D6CB]">
+              {data.topProducts.map((p) => (
+                <li key={p._id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <span className="text-[#261E1C] truncate">{p.name}</span>
+                  <span className="shrink-0 px-2.5 py-0.5 bg-[#FBE9DF] text-[#A77B68] text-xs font-medium rounded-[2px]">
+                    {p.soldCount} sold
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm" style={{ color: INK_SOFT }}>No product data yet.</p>
+            <p className="text-sm text-[#79665D]">No product sales recorded yet.</p>
           )}
         </Panel>
 
-        <Panel title="Low stock alert" icon={AlertTriangle}>
-          {!data.lowStock || data.lowStock.length === 0 ? (
-            <p className="text-sm" style={{ color: INK_SOFT }}>All good — no low stock items.</p>
+        <Panel title="Low Stock Alerts" icon={AlertTriangle} actionHref="/admin/inventory" actionLabel="Inventory">
+          {!data.lowStock?.length ? (
+            <p className="text-sm text-[#79665D]">All inventory levels look healthy.</p>
           ) : (
-            <ul>
-              {data.lowStock.map((p, i) => (
-                <li
-                  key={p._id}
-                  className="py-2.5 text-sm"
-                  style={{ color: INK, borderTop: i === 0 ? 'none' : `1px solid ${LINE}` }}
-                >
-                  {p.name}
+            <ul className="divide-y divide-[#E8D6CB]">
+              {data.lowStock.map((p) => (
+                <li key={p._id} className="py-3 text-sm text-[#261E1C] flex items-center justify-between">
+                  <span className="truncate">{p.name}</span>
+                  <span className="text-[10px] uppercase tracking-[0.16em] text-[#9C3F2D] bg-[#FBEAE6] px-2 py-0.5 rounded-[2px]">
+                    Restock
+                  </span>
                 </li>
               ))}
             </ul>

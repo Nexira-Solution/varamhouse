@@ -5,23 +5,21 @@ import { getNavCategories } from '@/lib/navCategories';
 import { getSiteSettings } from '@/lib/siteSettings';
 
 export default async function ShopLayout({ children }) {
-  // Cached on the server, so the navbar needs no /api/categories call per visitor
   const [categories, settings] = await Promise.all([
-    getNavCategories(),
-    getSiteSettings(),
+    getNavCategories().catch(() => []),
+    getSiteSettings().catch(() => ({})),
   ]);
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-[#FFF8F1] text-[#261E1C]">
       <Navbar
         categories={categories}
-        logo={settings.logo}
-        storeName={settings.storeName}
-        whatsappNumber={settings.whatsapp}
+        whatsappNumber={settings?.whatsapp}
+        instagram={settings?.instagram}
       />
-      <main className="min-h-screen">{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer />
-      <WhatsAppButton phone={settings.whatsapp} />
-    </>
+      <WhatsAppButton phone={settings?.whatsapp} />
+    </div>
   );
 }

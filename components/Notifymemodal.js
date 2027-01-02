@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, CheckCircle2 } from 'lucide-react';
 
-const PURPLE = '#4B087A';
-const GOLD = '#F7B900';
-const INK = '#24052F';
-const INK_FAINT = '#6E5A7C';
-const PAPER = '#FFF5E8';
+const PURPLE = '#A77B68';
+const GOLD = '#EFC0AB';
+const INK = '#261E1C';
+const INK_FAINT = '#79665D';
+const PAPER = '#FFF8F1';
 
 export default function NotifyMeModal({ product, onClose }) {
   const [name, setName] = useState('');
@@ -53,7 +53,7 @@ export default function NotifyMeModal({ product, onClose }) {
   return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ background: 'rgba(36,5,47,0.55)' }}
+      style={{ background: 'rgba(33,27,27,0.55)' }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"

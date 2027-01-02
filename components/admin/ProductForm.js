@@ -13,14 +13,14 @@ import { formatINR } from '@/lib/utils';
 import { NO_SIZE } from '@/lib/noSize';
 
 // Design tokens: same royal purple / gold / ivory system as the rest of the site.
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const INK = '#24052F';          // deep purple for text
-const INK_SOFT = '#6E5A7C';     // muted purple-grey for labels and hints
-const PURPLE = '#4B087A';       // royal purple: headings, focus, outlines, checkboxes
-const GOLD = '#F7B900';         // primary submit button
-const WASH = '#F6EAF9';         // light lavender tint for upload tiles
-const LINE = '#D9B4E8';         // soft lavender borders
-const PAPER = '#FFF5E8';        // ivory background
+// Palette: #A77B68 #EFC0AB #FFF8F1 #261E1C #D9BBA8
+const INK = '#261E1C';          // deep purple for text
+const INK_SOFT = '#79665D';     // muted purple-grey for labels and hints
+const PURPLE = '#A77B68';       // royal purple: headings, focus, outlines, checkboxes
+const GOLD = '#EFC0AB';         // primary submit button
+const WASH = '#FBE9DF';         // light lavender tint for upload tiles
+const LINE = '#D9BBA8';         // soft lavender borders
+const PAPER = '#FFF8F1';        // ivory background
 const DISABLED_BG = '#EEE2F2';  // read-only / disabled field fill
 
 function emptySize() {
@@ -31,7 +31,7 @@ function emptySize() {
 function emptyVariant() {
   return {
     color: '',
-    colorHex: '#4B087A',
+    colorHex: '#A77B68',
     images: [''],
     price: '',
     compareAtPrice: '',
@@ -196,7 +196,7 @@ function ImageSlot({ value, onChange, onRemove, showRemove }) {
           <Upload size={14} style={{ color: PURPLE }} />
         )}
         {uploading && value && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(255,245,232,0.7)' }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(255,248,241,0.7)' }}>
             <Loader2 size={14} className="animate-spin" style={{ color: INK }} />
           </div>
         )}
@@ -771,7 +771,7 @@ export default function ProductForm({ initial, productId }) {
                       type="button"
                       onClick={() => removeSizeChartImage(idx)}
                       className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center"
-                      style={{ background: 'rgba(36,5,47,0.7)', color: PAPER }}
+                      style={{ background: 'rgba(33,27,27,0.7)', color: PAPER }}
                       aria-label="Remove size chart image"
                     >
                       <X size={12} />

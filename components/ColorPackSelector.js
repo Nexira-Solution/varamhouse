@@ -8,15 +8,15 @@ import ComboImageGallery from './ComboImageGallery';
 import { ShoppingBag, Zap, Ruler, Minus, Plus, PackageCheck, AlertCircle, ChevronDown } from 'lucide-react';
 import { piecesPerUnit } from '@/lib/comboPieces';
 
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
+// Palette: #A77B68 #EFC0AB #FFF8F1 #261E1C #D9BBA8
 // Keep in sync with the rest of the storefront.
-const INK = '#24052F';       // deep purple for text
-const INK_SOFT = '#6E5A7C';  // muted purple-grey for secondary text
-const PURPLE = '#4B087A';    // royal purple: prices, active states, outlines
-const GOLD = '#F7B900';      // buttons and premium details
-const WASH = '#F6EAF9';      // light lavender tint for selected / soft fills
-const LINE = '#D9B4E8';      // soft lavender borders
-const PAPER = '#FFF5E8';     // ivory background
+const INK = '#261E1C';       // deep purple for text
+const INK_SOFT = '#79665D';  // muted purple-grey for secondary text
+const PURPLE = '#A77B68';    // royal purple: prices, active states, outlines
+const GOLD = '#EFC0AB';      // buttons and premium details
+const WASH = '#FBE9DF';      // light lavender tint for selected / soft fills
+const LINE = '#D9BBA8';      // soft lavender borders
+const PAPER = '#FFF8F1';     // ivory background
 const FONT_SERIF = "Georgia, 'Times New Roman', serif";
 
 const GENERIC_SIZE_CHART = [

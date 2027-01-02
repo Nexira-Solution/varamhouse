@@ -8,13 +8,13 @@ import { Mic, Send, Square, Volume2, VolumeX, Headphones, Sparkles, ClipboardChe
 import ProposalCard from './ProposalCard';
 
 // Same tokens as AdminShell
-const INK = '#24052F';       // deep plum text
-const INK_SOFT = '#7A6685';  // muted plum-gray secondary text
-const PURPLE = '#4B087A';    // royal purple (primary)
-const GOLD = '#F7B900';      // buttons and premium details
-const WASH = '#F3E6F8';      // very light lavender fill
-const LINE = '#D9B4E8';      // lavender borders
-const PAPER = '#FFF5E8';     // ivory
+const INK = '#261E1C';       // deep plum text
+const INK_SOFT = '#79665D';  // muted plum-gray secondary text
+const PURPLE = '#A77B68';    // royal purple (primary)
+const GOLD = '#EFC0AB';      // buttons and premium details
+const WASH = '#FBE9DF';      // very light lavender fill
+const LINE = '#D9BBA8';      // lavender borders
+const PAPER = '#FFF8F1';     // ivory
 
 const LANGS = [
   { code: 'en-IN', label: 'English' },

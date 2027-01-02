@@ -3,18 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { formatINRPrecise } from '@/lib/utils';
-
-// Theme: #4B087A (royal purple), #F7B900 (gold), #FFF5E8 (ivory), #24052F (deep plum), #D9B4E8 (lavender)
-const INK = '#24052F';          // primary text
-const INK_SOFT = '#7A6685';     // muted text (derived plum-gray)
-const PEACH = '#F7B900';        // accent (gold) - ring around the success icon
-const PEACH_WASH = '#F3E6F8';   // icon circle background (light lavender)
-const LINE = '#D9B4E8';         // borders (lavender)
-const PAPER = '#FFF5E8';        // page background (ivory)
-const PURPLE = '#4B087A';       // royal purple (success icon, total)
-const FONT_SERIF = "Georgia, 'Times New Roman', serif";
+import { FloralDivider } from '@/components/MotionPrimitives';
 
 export default function OrderSuccessPage() {
   const { id } = useParams();
@@ -23,78 +14,69 @@ export default function OrderSuccessPage() {
   useEffect(() => {
     fetch(`/api/orders/${id}`)
       .then((r) => r.json())
-      .then((d) => setOrder(d.order));
+      .then((d) => setOrder(d.order))
+      .catch(() => {});
   }, [id]);
 
   if (!order) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-24 text-center text-sm" style={{ color: INK_SOFT }}>
-        Loading…
+      <div className="bg-[#FFF8F1] min-h-[70vh] flex items-center justify-center text-sm text-[#79665D]">
+        Preparing your confirmation…
       </div>
     );
   }
 
   return (
-    <div className="max-w-xl mx-auto px-5 py-20 text-center" style={{ background: PAPER }}>
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 mb-5"
-        style={{ background: PEACH_WASH, border: `1px solid ${PEACH}`, borderRadius: '50%' }}
-      >
-        <CheckCircle2 size={30} strokeWidth={1.5} style={{ color: PURPLE }} />
-      </div>
+    <div className="bg-[#FFF8F1] min-h-[75vh] py-20 px-5">
+      <div className="max-w-lg mx-auto bg-white border border-[#D9BBA8] p-8 sm:p-12 rounded-[2px] text-center shadow-soft">
+        <div className="w-16 h-16 rounded-full bg-[#FBE9DF] border border-[#EFC0AB] flex items-center justify-center mx-auto mb-5">
+          <CheckCircle2 size={28} strokeWidth={1.5} className="text-[#A77B68]" />
+        </div>
 
-      <h1 className="text-[24px] sm:text-[28px]" style={{ fontFamily: FONT_SERIF, color: INK }}>
-        Order placed successfully
-      </h1>
-
-      <div className="mt-6 pt-6 max-w-xs mx-auto space-y-2 text-sm" style={{ borderTop: `1px solid ${LINE}` }}>
-        <p style={{ color: INK_SOFT }}>
-          Order Number <span style={{ color: INK }}>— {order.orderNumber}</span>
+        <p className="vh-eyebrow text-[10px]">Thank You</p>
+        <h1 className="font-display text-4xl text-[#211B1B] mt-2">Order Confirmed</h1>
+        <p className="text-xs text-[#79665D] mt-2">
+          Reference <strong className="text-[#211B1B]">#{order.orderNumber}</strong>
         </p>
-        <div className="space-y-1.5 pt-2 text-left">
-          <div className="flex justify-between gap-3" style={{ color: INK_SOFT }}>
-            <span>Product Amount (excluding tax)</span>
-            <span>{formatINRPrecise(order.taxBreakdown?.baseAmount ?? order.subtotal)}</span>
+        <FloralDivider className="my-6" />
+
+        <div className="space-y-2 text-sm text-left">
+          <div className="flex justify-between text-[#79665D]">
+            <span>Amount (excl. tax)</span>
+            <span className="text-[#261E1C]">{formatINRPrecise(order.taxBreakdown?.baseAmount ?? order.subtotal)}</span>
           </div>
-          <div className="flex justify-between" style={{ color: INK_SOFT }}>
-            <span>Tax Amount</span><span>{formatINRPrecise(order.taxBreakdown?.taxAmount || 0)}</span>
-          </div>
-          <div className="flex justify-between" style={{ color: INK_SOFT }}>
-            <span>Product Total (including tax)</span><span>{formatINRPrecise(order.subtotal)}</span>
+          <div className="flex justify-between text-[#79665D]">
+            <span>Tax</span>
+            <span className="text-[#261E1C]">{formatINRPrecise(order.taxBreakdown?.taxAmount || 0)}</span>
           </div>
           {order.discount > 0 && (
-            <div className="flex justify-between" style={{ color: INK_SOFT }}>
-              <span>Discount</span><span>−{formatINRPrecise(order.discount)}</span>
+            <div className="flex justify-between text-[#A77B68]">
+              <span>Discount</span>
+              <span>−{formatINRPrecise(order.discount)}</span>
             </div>
           )}
-          <div className="flex justify-between" style={{ color: INK_SOFT }}>
-            <span>Shipping</span><span>{order.shippingFee ? formatINRPrecise(order.shippingFee) : 'Free'}</span>
+          <div className="flex justify-between text-[#79665D]">
+            <span>Shipping</span>
+            <span>{order.shippingFee ? formatINRPrecise(order.shippingFee) : 'Complimentary'}</span>
           </div>
-          <div className="flex justify-between border-t pt-2 font-semibold" style={{ color: PURPLE }}>
-            <span>Grand Total</span><span>{formatINRPrecise(order.total)}</span>
+          <div className="flex justify-between pt-3 border-t border-[#E8D6CB] font-medium text-[#211B1B]">
+            <span>Grand Total</span>
+            <span className="font-display text-2xl">{formatINRPrecise(order.total)}</span>
           </div>
         </div>
-      </div>
 
-      <p className="text-xs mt-5" style={{ color: INK_SOFT }}>
-        We&rsquo;ll send updates to {order.customer?.phone}
-      </p>
+        <p className="text-xs text-[#79665D] mt-6">
+          Updates will be shared to {order.customer?.phone}.
+        </p>
 
-      <div className="flex flex-col sm:flex-row gap-3 justify-center mt-9">
-        <Link
-          href={`/invoice/${order._id}`}
-          className="px-6 py-3 text-sm font-medium transition-opacity active:opacity-70"
-          style={{ border: `1px solid ${PURPLE}`, color: PURPLE, background: PAPER, borderRadius: '4px' }}
-        >
-          View Invoice
-        </Link>
-        <Link
-          href="/"
-          className="px-6 py-3 text-sm font-semibold transition-opacity active:opacity-80"
-          style={{ background: '#F7B900', color: INK, borderRadius: '4px' }}
-        >
-          Continue Shopping
-        </Link>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
+          <Link href={`/invoice/${order._id}`} className="vh-btn-outline flex-1">
+            View Invoice
+          </Link>
+          <Link href="/products" className="vh-btn-primary flex-1">
+            Continue Shopping <ArrowRight size={14} />
+          </Link>
+        </div>
       </div>
     </div>
   );

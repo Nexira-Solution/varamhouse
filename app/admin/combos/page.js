@@ -367,7 +367,16 @@ export default function AdminCombosPage() {
         </form>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {combos.length === 0 ? (
+        <div className="bg-white border border-[#E8D6CB] rounded-[4px] p-12 text-center">
+          <Plus size={28} strokeWidth={1.3} className="mx-auto text-[#A77B68] mb-3" />
+          <p className="font-display text-2xl text-[#211B1B]">No combo offers yet</p>
+          <p className="text-sm text-[#79665D] mt-1.5 max-w-sm mx-auto">
+            Click &ldquo;Add Combo&rdquo; to bundle products together as curated boutique sets.
+          </p>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {combos.map((c) => {
           const priceLabel = c.type === 'color-pack'
             ? (c.packOptions?.length ? `From ₹${Math.min(...c.packOptions.map((p) => p.price))}` : '—')
@@ -414,6 +423,7 @@ export default function AdminCombosPage() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

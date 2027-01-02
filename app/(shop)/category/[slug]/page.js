@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { unstable_cache } from 'next/cache';
+import { ArrowLeft, ShoppingBag } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import CategoryFilters from '@/components/CategoryFilters';
+import { FloralDivider } from '@/components/MotionPrimitives';
 import { dbConnect } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import Category from '@/models/Category';
 import { toCardProduct } from '@/lib/cardProduct';
 
 const PAGE_SIZE = 24;
-const MAX_PAGE = 100; // stops bots from creating endless cache entries
+const MAX_PAGE = 100;
 
-// Sort values the <Filters> dropdown can produce -> Mongo sort
 const SORT_MAP = {
   newest: { createdAt: -1 },
   priceLow: { basePrice: 1 },
@@ -20,7 +21,6 @@ const SORT_MAP = {
   rating: { rating: -1 },
 };
 
-// ASSUMPTION: adjust these field names to match your /api/products route
 const FLAG_QUERY = {
   bestseller: { isBestSeller: true },
   topseller: { isTopSeller: true },
@@ -39,13 +39,9 @@ function sortToApiSort(sort) {
   return SORT_MAP[sort] ? sort : 'newest';
 }
 
-// One cached read replaces the two browser -> API calls the old page made.
-// The arguments are part of the cache key. Cached for 10 minutes; call
-// revalidateTag('products') / revalidateTag('categories') after admin edits.
 const getCategoryPageData = unstable_cache(
   async (slug, apiSort, flag, page) => {
     await dbConnect();
-
     const category = await Category.findOne({ slug, isActive: true })
       .populate('parent', 'name slug')
       .lean();
@@ -55,7 +51,6 @@ const getCategoryPageData = unstable_cache(
       .select('name slug image')
       .lean();
 
-    // A main category also shows products from its subcategories
     const categoryIds = [category._id, ...subs.map((s) => s._id)];
     const query = {
       isActive: true,
@@ -65,16 +60,14 @@ const getCategoryPageData = unstable_cache(
 
     const [products, total] = await Promise.all([
       Product.find(query)
-        // Only what the card needs, and only the first variant
-        .select({ slug: 1, name: 1, basePrice: 1, discount: 1, variants: { $slice: 1 } })
-        .sort({ ...SORT_MAP[apiSort], _id: -1 }) // _id keeps page order stable
+        .select({ slug: 1, name: 1, basePrice: 1, discount: 1, isActiveSeller: 1, variants: { $slice: 1 } })
+        .sort({ ...SORT_MAP[apiSort], _id: -1 })
         .skip((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .lean(),
       Product.countDocuments(query),
     ]);
 
-    // JSON round-trip strips ObjectIds so the data can go to client components
     const plain = JSON.parse(JSON.stringify({ category, subs, products }));
     return {
       category: {
@@ -90,13 +83,12 @@ const getCategoryPageData = unstable_cache(
       total,
     };
   },
-  ['category-page'],
+  ['category-page-v2'],
   { revalidate: 60, tags: ['products', 'categories'] }
 );
 
 function parseParams(sp) {
   const flag = FLAG_QUERY[sp?.flag] ? sp.flag : null;
-  // ?sort= wins if valid, otherwise the flag decides the sort (as before)
   const sortValue = SORT_MAP[sp?.sort] ? sp.sort : flagToSortValue(flag);
   const page = Math.min(Math.max(parseInt(sp?.page, 10) || 1, 1), MAX_PAGE);
   return { flag, sortValue, apiSort: sortToApiSort(sortValue), page };
@@ -111,10 +103,10 @@ function buildHeading(flag, name) {
 }
 
 export async function generateMetadata({ params, searchParams }) {
-  const { slug } = await params; // on Next 14 use: const { slug } = params;
+  const { slug } = await params;
   const sp = await searchParams;
   const { flag, apiSort, page } = parseParams(sp);
-  const data = await getCategoryPageData(slug, apiSort, flag, page); // cache hit, no extra query
+  const data = await getCategoryPageData(slug, apiSort, flag, page).catch(() => null);
   if (!data) return {};
   return {
     title: buildHeading(flag, data.category.name),
@@ -123,17 +115,17 @@ export async function generateMetadata({ params, searchParams }) {
 }
 
 export default async function CategoryPage({ params, searchParams }) {
-  const { slug } = await params; // on Next 14 use: const { slug } = params;
+  const { slug } = await params;
   const sp = await searchParams;
   const { flag, sortValue, apiSort, page } = parseParams(sp);
 
-  const data = await getCategoryPageData(slug, apiSort, flag, page);
+  const data = await getCategoryPageData(slug, apiSort, flag, page).catch(() => null);
   if (!data) notFound();
 
   const { category, subcategories, cards, total } = data;
   const heading = buildHeading(flag, category.name);
-
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
   function pageHref(n) {
     const qs = new URLSearchParams();
     if (flag) qs.set('flag', flag);
@@ -143,96 +135,106 @@ export default async function CategoryPage({ params, searchParams }) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6">
+    <div className="bg-[#FFF8F1] min-h-screen">
+      {/* Category Header */}
+      <section className="bg-[#FBE9DF]/65 border-b border-[#D9BBA8] py-14 sm:py-16">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 text-center">
+          {category.parent && (
+            <Link
+              href={`/category/${category.parent.slug}`}
+              className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-[#A77B68] hover:text-[#211B1B] mb-4 transition-colors"
+            >
+              <ArrowLeft size={12} /> {category.parent.name}
+            </Link>
+          )}
+          <p className="vh-eyebrow">Curated Collection</p>
+          <h1 className="font-display text-4xl sm:text-5xl text-[#211B1B] mt-2">{heading}</h1>
+          {category.description && (
+            <p className="text-sm text-[#79665D] max-w-xl mx-auto mt-3 leading-relaxed">
+              {category.description}
+            </p>
+          )}
+          <p className="text-xs text-[#79665D] mt-2 tracking-wide">
+            {total} {total === 1 ? 'piece' : 'pieces'}
+          </p>
+          <FloralDivider className="mt-5" />
+        </div>
+      </section>
 
-      {/* Back-to-parent breadcrumb, for when we're viewing a subcategory */}
-      {category.parent && (
-        <Link
-          href={`/category/${category.parent.slug}`}
-          className="text-sm text-neutral-500 hover:text-neutral-800 inline-flex items-center gap-1 mb-3"
-        >
-          ← {category.parent.name}
-        </Link>
-      )}
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-10 sm:py-12">
+        {/* Subcategories */}
+        {subcategories.length > 0 && (
+          <div className="flex gap-5 overflow-x-auto no-scrollbar pb-4 mb-6">
+            {subcategories.map((sub) => (
+              <Link
+                key={sub._id}
+                href={`/category/${sub.slug}`}
+                prefetch={false}
+                className="flex-shrink-0 w-24 sm:w-28 flex flex-col items-center gap-2.5 group"
+              >
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-[#FBE9DF] border border-[#D9BBA8] group-hover:border-[#A77B68] transition-colors">
+                  {sub.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={sub.image}
+                      alt={sub.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  )}
+                </div>
+                <span className="text-[11px] font-medium tracking-wider uppercase text-[#261E1C] text-center leading-tight group-hover:text-[#A77B68] transition-colors">
+                  {sub.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
 
-      <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900">
-          {heading}
-        </h1>
+        <CategoryFilters sort={sortValue} />
 
-        {category.description && (
-          <p className="text-sm mt-1.5 text-neutral-500">{category.description}</p>
+        {cards.length === 0 ? (
+          <div className="text-center py-24 bg-white border border-[#E8D6CB] rounded-[2px] mt-8">
+            <ShoppingBag size={28} strokeWidth={1.3} className="mx-auto text-[#A77B68] mb-3" />
+            <p className="font-display text-2xl text-[#261E1C]">No pieces in this collection yet</p>
+            <p className="text-xs text-[#79665D] mt-2">New curated arrivals are added every week.</p>
+            <Link href="/products" className="vh-btn-outline mt-6">
+              Browse All Collections
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7 mt-8">
+            {cards.map((p, i) => (
+              <ProductCard key={p._id} product={p} priority={page === 1 && i < 4} />
+            ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav
+            className="mt-14 pt-8 border-t border-[#E8D6CB] flex items-center justify-center gap-8 text-xs uppercase tracking-[0.2em]"
+            aria-label="Pagination"
+          >
+            {page > 1 ? (
+              <Link href={pageHref(page - 1)} prefetch={false} className="text-[#211B1B] hover:text-[#A77B68]">
+                ← Previous
+              </Link>
+            ) : (
+              <span className="text-[#D9BBA8]">← Previous</span>
+            )}
+            <span className="text-[#79665D]">
+              Page {page} of {totalPages}
+            </span>
+            {page < totalPages ? (
+              <Link href={pageHref(page + 1)} prefetch={false} className="text-[#211B1B] hover:text-[#A77B68]">
+                Next →
+              </Link>
+            ) : (
+              <span className="text-[#D9BBA8]">Next →</span>
+            )}
+          </nav>
         )}
       </div>
-
-      {/* Subcategory nav: only shown on a main category that has children */}
-      {subcategories.length > 0 && (
-        <div className="flex gap-3 overflow-x-auto pb-2 mb-6 -mx-1 px-1">
-          {subcategories.map((sub) => (
-            <Link
-              key={sub._id}
-              href={`/category/${sub.slug}`}
-              prefetch={false}
-              className="flex-shrink-0 w-28 flex flex-col items-center gap-2 group"
-            >
-              <div className="w-24 h-24 rounded-full overflow-hidden bg-pink-50 border border-neutral-100">
-                {sub.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={sub.image}
-                    alt={sub.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                )}
-              </div>
-              <span className="text-xs font-medium text-neutral-700 text-center leading-tight">
-                {sub.name}
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <CategoryFilters sort={sortValue} />
-
-      {cards.length === 0 ? (
-        <div className="text-center py-20">
-          <span className="text-4xl">🛍️</span>
-          <p className="mt-3 text-base font-medium text-neutral-900">No products found in this category yet.</p>
-          <p className="text-sm mt-1 text-neutral-400">Check back soon — new arrivals every week!</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
-          {cards.map((p, i) => (
-            // First row loads first (it is above the fold)
-            <ProductCard key={p._id} product={p} priority={page === 1 && i < 2} />
-          ))}
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <nav className="mt-12 flex items-center justify-center gap-6 text-sm" aria-label="Pagination">
-          {page > 1 ? (
-            <Link href={pageHref(page - 1)} prefetch={false} className="text-neutral-900 hover:underline">
-              ← Previous
-            </Link>
-          ) : (
-            <span className="text-neutral-300">← Previous</span>
-          )}
-          <span className="text-neutral-400 text-xs tracking-wide">
-            Page {page} of {totalPages}
-          </span>
-          {page < totalPages ? (
-            <Link href={pageHref(page + 1)} prefetch={false} className="text-neutral-900 hover:underline">
-              Next →
-            </Link>
-          ) : (
-            <span className="text-neutral-300">Next →</span>
-          )}
-        </nav>
-      )}
     </div>
   );
 }

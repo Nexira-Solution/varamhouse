@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Printer, Search, X, ArrowLeft, Minus } from 'lucide-react';
 
 // brand palette (same as AdminShell)
-const INK = '#24052F', SOFT = '#6E5A7C', PURPLE = '#4B087A', GOLD = '#F7B900', LINE = '#D9B4E8', WASH = '#F6EAF9';
+const INK = '#261E1C', SOFT = '#79665D', PURPLE = '#A77B68', GOLD = '#EFC0AB', LINE = '#D9BBA8', WASH = '#FBE9DF';
 
 const money = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN');
 const moneyPrecise = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const date = (d) => new Date(d).toLocaleDateString('en-IN');
-const inp = 'w-full min-w-0 rounded border bg-white px-3 py-2.5 text-sm outline-none focus:border-[#4B087A]';
+const inp = 'w-full min-w-0 rounded border bg-white px-3 py-2.5 text-sm outline-none focus:border-[#A77B68]';
 const btnMain = 'rounded px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50';
 const btnGhost = 'inline-flex items-center gap-1.5 rounded border bg-white px-3 py-2 text-sm';
 
@@ -178,7 +178,7 @@ function InvoiceView({ inv, onEdit, onVoid }) {
       <div id="invoice" className="rounded-lg border bg-white p-4 text-black sm:p-8" style={{ borderColor: LINE }}>
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
           <div>
-            <p className="text-lg font-bold" style={{ color: PURPLE }}>{process.env.NEXT_PUBLIC_SITE_NAME || 'P.E.PALANIAPPA SILKS'}</p>
+            <p className="text-lg font-bold" style={{ color: '#211B1B' }}>{process.env.NEXT_PUBLIC_SITE_NAME || 'Varam House'}</p>
             <h2 className="mt-2 text-xl font-bold">INVOICE</h2>
             <p className="break-all text-sm">{inv.invoiceNumber}</p>
             <p className="text-sm text-gray-600">{date(inv.createdAt)}</p>
@@ -750,7 +750,7 @@ function Stepper({ value, onChange, max = Infinity, min = 1, disabled }) {
       <button type="button" disabled={disabled || v <= min} onClick={() => onChange(Math.max(min, v - 1))} className={btn} style={{ borderColor: LINE }} aria-label="Decrease"><Minus size={16} /></button>
       <input type="number" inputMode="numeric" min={min} value={value} disabled={disabled}
         onChange={(e) => onChange(e.target.value === '' ? '' : Math.max(min, Math.min(max, parseInt(e.target.value) || 0)))}
-        className="h-9 w-14 rounded border text-center text-sm outline-none focus:border-[#4B087A]" style={{ borderColor: LINE }} />
+        className="h-9 w-14 rounded border text-center text-sm outline-none focus:border-[#A77B68]" style={{ borderColor: LINE }} />
       <button type="button" disabled={disabled || v >= max} onClick={() => onChange(Math.min(max, v + 1))} className={btn} style={{ borderColor: LINE }} aria-label="Increase"><Plus size={16} /></button>
     </div>
   );

@@ -7,37 +7,37 @@ import { totalPiecesOf } from '@/lib/comboPieces';
 const CartContext = createContext(null);
 const STORAGE_KEY = 'lb_cart_v1';
 
-// ── Brand tokens: royal purple / gold / ivory theme ────────
-// Palette: #4B087A #F7B900 #FFF5E8 #24052F #D9B4E8
-const PURPLE = '#4B087A'; // royal purple, primary brand
-const GOLD = '#F7B900'; // premium details
-const HAIRLINE = '#D9B4E8'; // soft lavender borders
-const PAPER = '#FFF5E8'; // ivory background
-const INK = '#24052F'; // deep purple for text
-const RUST = '#B0503A'; // kept as-is: out-of-stock / error needs to read as a warning
-
+// Varam House toast styling
 const toastBase = {
-  duration: 2500,
+  duration: 2800,
   style: {
-    fontFamily: 'inherit',
-    fontSize: '13px',
-    fontWeight: 600,
-    color: INK,
-    background: PAPER,
-    borderRadius: '4px',
-    padding: '10px 14px',
-    boxShadow: '0 2px 12px rgba(36,5,47,0.12)',
-    borderLeft: `3px solid ${GOLD}`,
+    fontFamily: 'var(--font-body), DM Sans, sans-serif',
+    fontSize: '12.5px',
+    fontWeight: 500,
+    color: '#FFF8F1',
+    background: '#211B1B',
+    borderRadius: '2px',
+    padding: '11px 16px',
+    boxShadow: '0 10px 30px -10px rgba(33, 27, 27, 0.35)',
+    borderLeft: '2px solid #EFC0AB',
   },
 };
 
 function brandToast(message, opts = {}) {
   return toast(
     () => (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span>{message}</span>
-        <span style={{ fontSize: 9, color: PURPLE, fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>
-          {process.env.NEXT_PUBLIC_SITE_NAME || 'P.E.PALANIAPPA SILKS'}
+        <span
+          style={{
+            fontSize: 9,
+            color: '#EFC0AB',
+            fontWeight: 500,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+          }}
+        >
+          Varam House
         </span>
       </div>
     ),
@@ -45,22 +45,15 @@ function brandToast(message, opts = {}) {
   );
 }
 
-const warnStyle = { ...toastBase.style, borderLeftColor: HAIRLINE };
+const warnStyle = { ...toastBase.style, borderLeftColor: '#D9BBA8' };
+const errorStyle = { ...toastBase.style, borderLeftColor: '#E07B67' };
 
-// ── Admin-defined option groups (e.g. "Sleeve Type") ───────
-// Cart shape (must match lib/optionGroups.js resolveCustomSelections):
-//   customSelections: [{ group: 'Sleeve Type', choice: 'Full Sleeve' }, ...]
-// The server re-reads prices from the database; the client never sets them.
-
-// Stable string for a line's selections (order-independent), so lines with
-// different choices never merge into one.
 function selKey(i) {
   const sel = Array.isArray(i.customSelections) ? i.customSelections : [];
   if (!sel.length) return '';
   return sel.map((s) => `${s.group}:${s.choice}`).sort().join('|');
 }
 
-// Human-readable text, e.g. "Sleeve Type: Full Sleeve · Neck: Round".
 export function formatSelections(i) {
   const sel = Array.isArray(i.customSelections) ? i.customSelections : [];
   return sel
@@ -69,13 +62,8 @@ export function formatSelections(i) {
     .join(' · ');
 }
 
-// 'discount' only when the line was bought through the Discounts section.
 const sourceOf = (i) => (i.priceSource === 'discount' ? 'discount' : 'regular');
 
-// A cart/order line is unique per product+variant+size AND per sleeve/zip/
-// pant/shawl/custom-option selection AND price source (a discounted line and
-// a regular line of the same product must stay separate), and for color-pack
-// combos per pack size + color breakdown (packKey).
 function sameLine(a, b) {
   return (
     (a.productId || '') === (b.productId || '') &&
@@ -92,8 +80,6 @@ function sameLine(a, b) {
   );
 }
 
-// Pure helper: merges one item into a list and reports what happened.
-// status: 'added' | 'clamped' (added, but limited by stock) | 'blocked' (not added)
 function mergeLine(list, item) {
   const idx = list.findIndex((i) => sameLine(i, item));
   const stockLimit = typeof item.stock === 'number' ? item.stock : Infinity;
@@ -122,24 +108,24 @@ function mergeLine(list, item) {
     status: finalQty < item.qty ? 'clamped' : 'added',
   };
 }
-// ───────────────────────────────────────────────────────────────
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [taxBreakdown, setTaxBreakdown] = useState(null);
   const [taxLoading, setTaxLoading] = useState(false);
   const [taxError, setTaxError] = useState('');
 
-  // Always holds the latest cart so actions can compute the result and show
-  // the right toast synchronously (no side effects inside state updaters,
-  // which React may run late or twice).
   const itemsRef = useRef([]);
 
   const commit = useCallback((next) => {
     itemsRef.current = next;
     setItems(next);
   }, []);
+
+  const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   useEffect(() => {
     try {
@@ -148,7 +134,7 @@ export function CartProvider({ children }) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) commit(parsed);
       }
-    } catch { }
+    } catch {}
     setLoaded(true);
   }, [commit]);
 
@@ -156,9 +142,7 @@ export function CartProvider({ children }) {
     if (!loaded) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // storage full or blocked (e.g. private mode): keep working in memory
-    }
+    } catch {}
   }, [items, loaded]);
 
   useEffect(() => {
@@ -200,29 +184,28 @@ export function CartProvider({ children }) {
     return () => controller.abort();
   }, [items, loaded]);
 
-  const addItem = useCallback((item) => {
+  const addItem = useCallback((item, opts = {}) => {
     const { list, status } = mergeLine(itemsRef.current, item);
 
     if (status === 'blocked') {
-      brandToast('Sorry, this item is out of stock', {
-        icon: '⚠️',
-        style: { ...toastBase.style, borderLeftColor: RUST },
-      });
+      brandToast('Sorry, this piece is currently out of stock', { style: errorStyle });
       return;
     }
 
     commit(list);
 
     if (status === 'clamped') {
-      brandToast('Only limited stock available. Quantity adjusted', { icon: '⚠️', style: warnStyle });
-      return;
+      brandToast('Quantity adjusted to available stock', { style: warnStyle });
+    } else {
+      brandToast('Added to your shopping bag');
     }
 
-    brandToast('Added to cart', { icon: '✓' });
+    if (opts.openDrawer !== false) {
+      setIsDrawerOpen(true);
+    }
   }, [commit]);
 
-  // Adds several lines at once as a single state update, with one summary toast.
-  const addItems = useCallback((newItems) => {
+  const addItems = useCallback((newItems, opts = {}) => {
     let next = itemsRef.current;
     let blockedCount = 0;
     let clampedCount = 0;
@@ -241,19 +224,19 @@ export function CartProvider({ children }) {
     if (next !== itemsRef.current) commit(next);
 
     if (addedCount === 0 && blockedCount > 0) {
-      brandToast('Sorry, those items are out of stock', {
-        icon: '⚠️',
-        style: { ...toastBase.style, borderLeftColor: RUST },
-      });
+      brandToast('Sorry, those pieces are out of stock', { style: errorStyle });
       return;
     }
 
     if (clampedCount > 0 || blockedCount > 0) {
-      brandToast('Added to cart. Some quantities were limited by stock', { icon: '⚠️', style: warnStyle });
-      return;
+      brandToast('Added to bag — some quantities limited by stock', { style: warnStyle });
+    } else {
+      brandToast('Added to your shopping bag');
     }
 
-    brandToast('Added to cart', { icon: '✓' });
+    if (opts.openDrawer !== false && addedCount > 0) {
+      setIsDrawerOpen(true);
+    }
   }, [commit]);
 
   const updateQty = useCallback((key, qty) => {
@@ -269,13 +252,13 @@ export function CartProvider({ children }) {
     commit(next);
 
     if (hitMax !== null) {
-      brandToast(`Only ${hitMax} left in stock`, { icon: '⚠️', style: warnStyle });
+      brandToast(`Only ${hitMax} left in stock`, { style: warnStyle });
     }
   }, [commit]);
 
   const removeItem = useCallback((key) => {
     commit(itemsRef.current.filter((i) => cartKey(i) !== key));
-    brandToast('Removed from cart', { icon: '🗑️', style: warnStyle });
+    brandToast('Removed from your bag', { style: warnStyle });
   }, [commit]);
 
   const setItemStock = useCallback((key, stock) => {
@@ -289,21 +272,18 @@ export function CartProvider({ children }) {
 
   const clearCart = useCallback(() => {
     commit([]);
-    brandToast('Cart cleared', {
-      icon: '✕',
-      style: { ...toastBase.style, borderLeftColor: PURPLE },
-    });
   }, [commit]);
 
-  // Memoized so cart consumers re-render only when cart contents or tax data changes.
   const value = useMemo(() => {
     const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
     const count = items.reduce((s, i) => s + i.qty, 0);
-    // Physical pieces (combo lines expand to their piece count), used for shipping weight.
     const totalPieces = totalPiecesOf(items);
 
     return {
       items,
+      isDrawerOpen,
+      openDrawer,
+      closeDrawer,
       taxBreakdown,
       taxLoading,
       taxError,
@@ -317,7 +297,7 @@ export function CartProvider({ children }) {
       count,
       totalPieces,
     };
-  }, [items, taxBreakdown, taxLoading, taxError, addItem, addItems, updateQty, removeItem, setItemStock, clearCart]);
+  }, [items, isDrawerOpen, openDrawer, closeDrawer, taxBreakdown, taxLoading, taxError, addItem, addItems, updateQty, removeItem, setItemStock, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -1,11 +1,23 @@
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Star, ShoppingBag, Zap, Heart, Share2, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import {
+  Star,
+  ShoppingBag,
+  Zap,
+  Heart,
+  Share2,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  Truck,
+  ShieldCheck,
+  RefreshCw,
+} from 'lucide-react';
 import { formatINR } from '@/lib/utils';
 import { getSizeStock, getCombinedStock } from '@/lib/stock';
 import { applyDiscount, isDiscountLive } from '@/lib/discount';
@@ -15,31 +27,18 @@ import { useWishlist } from '@/components/WhishlistContext';
 import ColorSizeSelector from '@/components/ColorSizeSelector';
 import CustomOptionsSelector from '@/components/CustomOptionsSelector';
 import ProductCard from '@/components/ProductCard';
-import { display, body } from '@/lib/fonts';
+import { FloralDivider } from '@/components/MotionPrimitives';
 import toast from 'react-hot-toast';
 
-// Only loaded when the user actually opens them
 const SizeChartModal = dynamic(() => import('@/components/SizeChartModal'), { ssr: false });
 const Lightbox = dynamic(() => import('@/components/Lightbox'), { ssr: false });
 const ImageZoomModal = dynamic(() => import('@/components/ImageZoomModal'), { ssr: false });
 
-// Design tokens: purple / gold / ivory system.
-// Theme: #4B087A (royal purple), #F7B900 (gold), #FFF5E8 (ivory), #24052F (deep plum), #D9B4E8 (lavender)
-const INK = '#24052F';          // primary text
-const INK_SOFT = '#7A6685';     // muted text (derived plum-gray)
-const PEACH = '#F7B900';        // accent (gold) - stars, dots, rings, icons, buttons
-const PEACH_WASH = '#F3E6F8';   // light lavender tint (image placeholder, badges)
-const LINE = '#D9B4E8';         // borders (lavender)
-const PAPER = '#FFF5E8';        // page background (ivory)
-const NEUTRAL = '#A894B3';      // strike-through prices, quiet text
-const PURPLE = '#4B087A';       // royal purple (labels, discount, outline buttons)
-const GOLD_DARK = '#8A6500';    // darker gold for readable warning text
-
-// Gallery auto-advance. Off by default: with autoplay every visitor downloads
-// every product image one after another (more data, more image transformations)
-// even if they never look at them. Set to true to turn it back on.
-const AUTOPLAY_ENABLED = false;
-const AUTOPLAY_MS = 4000;
+const INFO_TABS = [
+  { key: 'description', label: 'Description' },
+  { key: 'care', label: 'Fabric & Care' },
+  { key: 'delivery', label: 'Delivery & Returns' },
+];
 
 export default function ProductClient({ data }) {
   const router = useRouter();
@@ -47,29 +46,24 @@ export default function ProductClient({ data }) {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { product, reviews, related } = data;
 
-  // Category without sizes: the customer never picks a size. The hidden
-  // "One Size" entry is auto-selected so stock / cart / checkout work as usual.
   const noSize = product.category?.hasSizes === false || isNoSizeProduct(product);
 
   const [activeVariant, setActiveVariant] = useState(product.variants?.[0] ?? null);
   const [activeImage, setActiveImage] = useState(0);
   const [activeSize, setActiveSize] = useState(noSize ? NO_SIZE : '');
-  // LEGACY fixed sleeve / zip (only used by products not yet re-saved in the admin)
   const [activeSleeve, setActiveSleeve] = useState('');
   const [activeZip, setActiveZip] = useState('');
-  // Admin-defined option groups: { [groupName]: choiceLabel }
   const [customPicks, setCustomPicks] = useState({});
   const [activePantId, setActivePantId] = useState('');
   const [activeShawlId, setActiveShawlId] = useState('');
   const [qty, setQty] = useState(1);
+  const [activeTab, setActiveTab] = useState('description');
   const [mounted, setMounted] = useState(false);
   const [now, setNow] = useState(null);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [paused, setPaused] = useState(false);
 
-  // Same id the product cards use, so the heart state matches everywhere
   const wished = isWishlisted(product._id);
 
   useEffect(() => {
@@ -77,7 +71,7 @@ export default function ProductClient({ data }) {
     const tick = () => setNow(new Date());
     tick();
     const d = product.discount;
-    if (!d?.isActive) return;
+    if (!d?.isActive) return undefined;
     const current = Date.now();
     const timers = [];
     for (const boundary of [d.startsAt, d.endsAt]) {
@@ -88,35 +82,36 @@ export default function ProductClient({ data }) {
     return () => timers.forEach(clearTimeout);
   }, [product.discount]);
 
-  // Apply live discount automatically while it is active; once expired,
-  // revert to the actual product price.
   const useDiscount = now ? isDiscountLive(product, now) : isDiscountLive(product);
   const priceSource = useDiscount ? 'discount' : 'regular';
 
   const images = activeVariant?.images || [];
-  // Per-size pricing: a size may have its own price, otherwise the variant price applies.
   const variantPrice = activeVariant?.price || 0;
   const sizeEffectivePrice = (s) => (Number(s?.price) > 0 ? Number(s.price) : variantPrice);
   const selectedSizeObj = activeVariant?.sizes?.find((s) => s.size === activeSize);
   const sizePrices = (activeVariant?.sizes || []).map(sizeEffectivePrice);
   const pricesVary = sizePrices.some((p) => p !== sizePrices[0]);
-  // Before a size is picked, show the lowest price with a "From" label
   const showFrom = !selectedSizeObj && pricesVary;
   const regularBasePrice = selectedSizeObj
     ? sizeEffectivePrice(selectedSizeObj)
-    : pricesVary ? Math.min(...sizePrices) : variantPrice;
+    : pricesVary
+      ? Math.min(...sizePrices)
+      : variantPrice;
   const currentBasePrice = useDiscount ? applyDiscount(regularBasePrice, product.discount) : regularBasePrice;
-  // With the offer on, the struck-through price is the original price.
   const compareBase = useDiscount
-    ? (regularBasePrice > currentBasePrice ? regularBasePrice : 0)
-    : (activeVariant?.compareAtPrice > currentBasePrice ? activeVariant.compareAtPrice : 0);
+    ? regularBasePrice > currentBasePrice
+      ? regularBasePrice
+      : 0
+    : activeVariant?.compareAtPrice > currentBasePrice
+      ? activeVariant.compareAtPrice
+      : 0;
   const discount = compareBase ? Math.round(((compareBase - currentBasePrice) / compareBase) * 100) : 0;
 
-  // Product's own size chart wins; otherwise fall back to the category's.
-  // (No size chart at all for categories without sizes.)
   const sizeChartImages = noSize
     ? []
-    : product.sizeChart?.length ? product.sizeChart : (product.category?.sizeChart || []);
+    : product.sizeChart?.length
+      ? product.sizeChart
+      : product.category?.sizeChart || [];
 
   const selectedSizeStock = getSizeStock(activeVariant, activeSize);
   const sizeOutOfStock = !!activeSize && selectedSizeStock <= 0;
@@ -130,7 +125,6 @@ export default function ProductClient({ data }) {
     [product.shawlOptions, activeShawlId]
   );
 
-  // Admin-defined option groups: the selected choice's extra price is added on top.
   const optionGroups = useMemo(() => product.optionGroups || [], [product.optionGroups]);
   const customSelections = useMemo(
     () =>
@@ -144,7 +138,6 @@ export default function ProductClient({ data }) {
   );
   const customExtra = customSelections.reduce((sum, s) => sum + s.price, 0);
 
-  // Add-ons and custom options are never discounted: they're added at full price.
   const addonTotal = (selectedPant?.price || 0) + (selectedShawl?.price || 0) + customExtra;
   const unitPrice = currentBasePrice + addonTotal;
   const unitCompareAtPrice = compareBase ? compareBase + addonTotal : 0;
@@ -160,7 +153,6 @@ export default function ProductClient({ data }) {
     [product.pantOptions, product.shawlOptions]
   );
 
-  // Computed once per relevant change instead of ~5x per render
   const stock = useMemo(
     () => computeStock(activeVariant, activeSize, activePantId, activeShawlId),
     [computeStock, activeVariant, activeSize, activePantId, activeShawlId]
@@ -172,56 +164,30 @@ export default function ProductClient({ data }) {
   const prevImage = () => setActiveImage((i) => (i === 0 ? images.length - 1 : i - 1));
   const nextImage = () => setActiveImage((i) => (i === images.length - 1 ? 0 : i + 1));
 
-  // ── Auto carousel (see AUTOPLAY_ENABLED above) ──
-  // Pauses while the user hovers, touches, or has a modal open, and is skipped
-  // for reduced-motion users. Depending on activeImage restarts the timer
-  // after any manual change.
-  const imageCount = images.length;
-  const modalOpen = !!lightboxImg || sizeChartOpen || zoomOpen;
-  useEffect(() => {
-    if (!AUTOPLAY_ENABLED || imageCount < 2 || paused || modalOpen) return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => {
-      if (document.hidden) return; // don't spin in background tabs
-      setActiveImage((i) => (i + 1) % imageCount);
-    }, AUTOPLAY_MS);
-    return () => clearInterval(id);
-  }, [imageCount, paused, modalOpen, activeImage]);
-
-  // Swipe left/right on the gallery (phones have no hover arrows)
   const touchStartX = useRef(null);
   const onTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
-    setPaused(true);
   };
   const onTouchEnd = (e) => {
-    setPaused(false);
     if (touchStartX.current == null || images.length < 2) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
-    if (Math.abs(dx) > 40) (dx < 0 ? nextImage() : prevImage());
+    if (Math.abs(dx) > 40) dx < 0 ? nextImage() : prevImage();
   };
 
-  function handleWish() {
-    toggleWishlist(product._id);
-    toast.success(wished ? 'Removed from wishlist' : 'Added to wishlist');
-  }
-
   function handleShare() {
-    // Share the plain product link, not the ?src=discount one
     const url = `${window.location.origin}${window.location.pathname}`;
     if (navigator.share) {
       navigator.share({ title: product.name, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(url);
-      toast.success('Link copied!');
+      toast.success('Link copied to clipboard');
     }
   }
 
   function handleColorChange(v) {
     setActiveVariant(v);
     setActiveImage(0);
-    // No-size products keep their hidden size selected when the colour changes
     setActiveSize(noSize ? NO_SIZE : '');
     setQty(1);
   }
@@ -259,8 +225,6 @@ export default function ProductClient({ data }) {
       size: activeSize,
       sleeveType: activeSleeve,
       zipType: activeZip,
-      // Admin-defined options the customer picked: [{ group, choice, price }]
-      // (the server re-checks these and recalculates the price itself)
       customSelections,
       pantOption: selectedPant
         ? { id: selectedPant._id, name: selectedPant.name, price: selectedPant.price, image: selectedPant.image, sku: selectedPant.sku }
@@ -269,251 +233,224 @@ export default function ProductClient({ data }) {
         ? { id: selectedShawl._id, name: selectedShawl.name, price: selectedShawl.price, image: selectedShawl.image, sku: selectedShawl.sku }
         : null,
       price: unitPrice,
-      // 'discount' = bought through the Discounts section. The server re-checks that
-      // the discount is still live and recalculates the price itself.
       priceSource,
-      weight: product.weight || 0, // grams per piece
+      weight: product.weight || 0,
       qty,
       stock,
     };
   }
 
-  // Shared validation for Add to Cart and Buy Now
-  function validateAndAdd() {
-    // A size is only required for categories that use sizes
-    if (!noSize && !activeSize) { toast.error('Please select a size'); return false; }
-    if (product.sleeveOptions?.length && !activeSleeve) { toast.error('Please select a sleeve type'); return false; }
-    if (product.zipOptions?.length && !activeZip) { toast.error('Please select a zip type'); return false; }
+  function validateAndAdd({ openDrawer = true } = {}) {
+    if (!noSize && !activeSize) {
+      toast.error('Please select a size');
+      return false;
+    }
+    if (product.sleeveOptions?.length && !activeSleeve) {
+      toast.error('Please select a sleeve type');
+      return false;
+    }
+    if (product.zipOptions?.length && !activeZip) {
+      toast.error('Please select a zip type');
+      return false;
+    }
     for (const g of optionGroups) {
       if (g.required !== false && !customPicks[g.name]) {
         toast.error(`Please select ${g.name}`);
         return false;
       }
     }
-    if (stock <= 0) { toast.error(noSize ? 'This item is out of stock' : 'This combination is out of stock'); return false; }
+    if (stock <= 0) {
+      toast.error(noSize ? 'This piece is out of stock' : 'This combination is out of stock');
+      return false;
+    }
     if (qty > stock) {
       toast.error(`Only ${stock} left in stock`);
       setQty(stock);
       return false;
     }
-    addItem(buildCartPayload());
+    addItem(buildCartPayload(), { openDrawer });
     return true;
   }
 
-  const handleAddToCart = () => { validateAndAdd(); };
-  const handleBuyNow = () => { if (validateAndAdd()) router.push('/checkout'); };
-
   return (
-    <div className={`${body.className} ${display.variable}`} style={{ background: PAPER }}>
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-4 sm:pt-16 pb-24 sm:pb-20">
-        <div className="grid sm:grid-cols-2 gap-4 sm:gap-16">
+    <div className="bg-[#FFF8F1] min-h-screen font-body">
+      {/* Breadcrumb */}
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-5 pb-2">
+        <nav className="flex items-center gap-2 text-xs tracking-[0.12em] uppercase text-[#79665D]">
+          <Link href="/" className="hover:text-[#211B1B] transition-colors">Home</Link>
+          <span>/</span>
+          <Link href="/products" className="hover:text-[#211B1B] transition-colors">Collections</Link>
+          {product.category?.slug && (
+            <>
+              <span>/</span>
+              <Link
+                href={`/products?category=${encodeURIComponent(product.category.slug)}`}
+                className="hover:text-[#211B1B] transition-colors"
+              >
+                {product.category.name}
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
 
-          {/* ── Gallery ── */}
-          <div className="sm:sticky sm:top-10 sm:self-start">
-            {/* Mobile: edge-to-edge (-mx-5 cancels page padding), 4:5 ratio capped
-                at 65vh so the whole photo shows without pushing the buy options
-                too far down. Desktop: same 4:5 box with rounded corners. */}
-            <div
-              className="relative -mx-5 sm:mx-0 w-auto sm:w-full aspect-[4/5] max-h-[65vh] sm:max-h-none overflow-hidden sm:rounded-[4px] touch-pan-y"
-              style={{ background: PEACH_WASH }}
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-            >
-              {/* Tap / click the image to open the zoom viewer */}
-              {images[activeImage] && (
-                <button
-                  type="button"
-                  onClick={() => setZoomOpen(true)}
-                  aria-label="Zoom image"
-                  className="absolute inset-0 cursor-zoom-in"
-                >
-                  <Image
-                    key={images[activeImage]}
-                    src={images[activeImage]}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width:640px) 100vw, 48vw"
-                    quality={75}
-                    className="object-cover"
-                    priority={activeImage === 0}
-                  />
-                </button>
-              )}
-
-              {/* Small hint so people know the image can be zoomed */}
-              {images[activeImage] && (
-                <div
-                  className="absolute bottom-3 left-3 z-10 w-8 h-8 flex items-center justify-center rounded-full pointer-events-none"
-                  style={{ background: 'rgba(255,245,232,0.92)' }}
-                >
-                  <ZoomIn size={15} strokeWidth={1.8} style={{ color: INK }} />
-                </div>
-              )}
-
-              {/* Like / share, overlaid top-right on the image (all screen sizes) */}
-              <div className="absolute top-3 right-3 z-10 flex flex-col gap-2">
-                <button
-                  onClick={handleWish}
-                  aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
-                  aria-pressed={wished}
-                  className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
-                  style={{ background: 'rgba(255,245,232,0.92)' }}
-                >
-                  <Heart size={17} strokeWidth={1.6} style={{ color: wished ? PEACH : INK }} fill={wished ? PEACH : 'none'} />
-                </button>
-                <button
-                  onClick={handleShare}
-                  aria-label="Share"
-                  className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
-                  style={{ background: 'rgba(255,245,232,0.92)' }}
-                >
-                  <Share2 size={16} strokeWidth={1.6} style={{ color: INK }} />
-                </button>
-              </div>
-
-              {images.length > 1 && (
-                <>
-                  {/* Prev / next: always visible round buttons, turn purple on hover/press */}
-                  <button
-                    onClick={prevImage}
-                    className="group absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full shadow-md transition active:scale-90 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                    style={{ background: 'rgba(255,245,232,0.95)', outlineColor: PEACH }}
-                    aria-label="Previous image"
-                  >
-                    <ChevronLeft size={20} strokeWidth={2} className="transition-colors group-hover:text-[#4B087A] group-active:text-[#4B087A]" style={{ color: INK }} />
-                  </button>
-                  <button
-                    onClick={nextImage}
-                    className="group absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full shadow-md transition active:scale-90 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                    style={{ background: 'rgba(255,245,232,0.95)', outlineColor: PEACH }}
-                    aria-label="Next image"
-                  >
-                    <ChevronRight size={20} strokeWidth={2} className="transition-colors group-hover:text-[#4B087A] group-active:text-[#4B087A]" style={{ color: INK }} />
-                  </button>
-
-                  <div
-                    className="hidden sm:block absolute bottom-3 right-3 px-2 py-0.5 rounded-full text-[11px] font-medium tracking-wide"
-                    style={{ color: INK, background: 'rgba(255,245,232,0.85)' }}
-                  >
-                    {String(activeImage + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
-                  </div>
-
-                  {/* Dots: tappable, active one is a long gold pill */}
-                  <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-10">
-                    {images.map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setActiveImage(i)}
-                        aria-label={`Go to image ${i + 1}`}
-                        aria-current={i === activeImage}
-                        className="py-2 px-0.5"
-                      >
-                        <span
-                          className="block rounded-full"
-                          style={{
-                            width: i === activeImage ? 20 : 7,
-                            height: 7,
-                            background: i === activeImage ? PEACH : 'rgba(255,245,232,0.85)',
-                            boxShadow: '0 0 0 1px rgba(36,5,47,0.15)',
-                            transition: 'width .25s, background .25s',
-                          }}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-4 pb-16 sm:pb-20">
+        <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* ── Gallery: Strict 3:4 aspect constrained cleanly inside 100vh ── */}
+          <div className="lg:col-span-6 xl:col-span-7 flex flex-col-reverse sm:flex-row gap-4 lg:sticky lg:top-24">
             {images.length > 1 && (
-              <div className="hidden sm:flex gap-3 mt-3">
+              <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto no-scrollbar sm:w-[82px] sm:max-h-[calc(100vh-140px)] shrink-0">
                 {images.map((img, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveImage(i)}
-                    aria-label={`Show image ${i + 1}`}
-                    aria-current={i === activeImage}
-                    className="relative w-12 h-[60px] overflow-hidden shrink-0 transition-all hover:opacity-100"
-                    style={{
-                      opacity: i === activeImage ? 1 : 0.5,
-                      borderRadius: '3px',
-                      boxShadow: i === activeImage ? `0 0 0 2px ${PEACH}` : 'none',
-                    }}
+                    aria-label={`View image ${i + 1}`}
+                    className={`relative w-16 sm:w-full aspect-[3/4] shrink-0 overflow-hidden rounded-[4px] border transition-all ${
+                      i === activeImage
+                        ? 'border-[#211B1B] opacity-100'
+                        : 'border-[#E8D6CB] opacity-55 hover:opacity-100'
+                    }`}
                   >
-                    <Image src={img} alt="" fill sizes="48px" quality={50} className="object-cover" />
+                    <Image src={img} alt="" fill sizes="82px" quality={60} className="object-cover" />
                   </button>
                 ))}
               </div>
             )}
 
+            {/* Main 3:4 container fitting strictly inside viewport height */}
+            <div className="flex-1 flex justify-center">
+              <div
+                className="relative w-full aspect-[3/4] max-h-[calc(100vh-140px)] max-w-[calc((100vh-140px)*0.75)] overflow-hidden rounded-[4px] border border-[#D9BBA8] bg-[#FBE9DF] touch-pan-y"
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+              >
+                {images[activeImage] && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomOpen(true)}
+                    aria-label="Zoom image"
+                    className="absolute inset-0 cursor-zoom-in"
+                  >
+                    <Image
+                      key={images[activeImage]}
+                      src={images[activeImage]}
+                      alt={product.name}
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 55vw"
+                      quality={90}
+                      priority
+                      className="object-cover transition-opacity duration-300"
+                    />
+                  </button>
+                )}
+
+                {discount > 0 && (
+                  <span className="absolute top-4 left-4 z-10 px-3 py-1 bg-[#EFC0AB] text-[#211B1B] text-[11px] font-semibold tracking-[0.14em] uppercase rounded-[2px]">
+                    {discount}% Off
+                  </span>
+                )}
+
+                <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+                  <button
+                    onClick={() => toggleWishlist(product._id)}
+                    aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+                    className="w-10 h-10 rounded-full bg-[#FFF8F1]/92 border border-[#D9BBA8] flex items-center justify-center hover:bg-[#211B1B] hover:border-[#211B1B] transition-colors"
+                  >
+                    <Heart
+                      size={16}
+                      strokeWidth={1.6}
+                      style={{ color: wished ? '#A77B68' : '#261E1C' }}
+                      fill={wished ? '#EFC0AB' : 'none'}
+                    />
+                  </button>
+                  <button
+                    onClick={handleShare}
+                    aria-label="Share product"
+                    className="w-10 h-10 rounded-full bg-[#FFF8F1]/92 border border-[#D9BBA8] flex items-center justify-center hover:bg-[#211B1B] hover:text-[#FFF8F1] transition-colors"
+                  >
+                    <Share2 size={15} strokeWidth={1.6} />
+                  </button>
+                </div>
+
+                {images[activeImage] && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomOpen(true)}
+                    aria-label="Fullscreen gallery"
+                    className="absolute bottom-4 right-4 z-10 w-10 h-10 rounded-full bg-[#FFF8F1]/92 border border-[#D9BBA8] flex items-center justify-center text-[#261E1C] hover:bg-[#211B1B] hover:text-[#FFF8F1] transition-colors"
+                  >
+                    <ZoomIn size={16} strokeWidth={1.6} />
+                  </button>
+                )}
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      onClick={prevImage}
+                      aria-label="Previous image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#FFF8F1]/90 border border-[#D9BBA8] flex items-center justify-center text-[#211B1B] hover:bg-[#211B1B] hover:text-[#FFF8F1] transition-colors"
+                    >
+                      <ChevronLeft size={17} />
+                    </button>
+                    <button
+                      onClick={nextImage}
+                      aria-label="Next image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#FFF8F1]/90 border border-[#D9BBA8] flex items-center justify-center text-[#211B1B] hover:bg-[#211B1B] hover:text-[#FFF8F1] transition-colors"
+                    >
+                      <ChevronRight size={17} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* ── Details ── */}
-          <div className="flex flex-col">
+          {/* ── Product Info Column ── */}
+          <div className="lg:col-span-6 xl:col-span-5">
             {product.category?.name && (
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] mb-1.5 sm:mb-2" style={{ color: PURPLE }}>
-                {product.category.name}
-              </p>
+              <p className="vh-eyebrow">{product.category.name}</p>
             )}
 
-            <h1
-              className={`${display.className} text-[20px] sm:text-[32px] leading-[1.15]`}
-              style={{ color: INK, fontWeight: 400, letterSpacing: '-0.01em' }}
-            >
+            <h1 className="font-display text-3xl sm:text-5xl leading-[1.1] text-[#211B1B] mt-2">
               {product.name}
             </h1>
 
-            {product.isReadyToShip && (
-              <span
-                className="inline-block mt-2 sm:mt-2.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide w-fit"
-                style={{ background: PEACH_WASH, color: PURPLE, borderRadius: '4px' }}
-              >
-                Ready to Ship
-              </span>
-            )}
-
-            <div className="flex items-center gap-1.5 mt-1.5 sm:mt-2.5 text-sm" style={{ color: INK_SOFT }}>
-              <Star size={13} strokeWidth={1.5} style={{ fill: PEACH, color: PEACH }} />
-              <span style={{ color: INK }}>{product.rating?.toFixed?.(1) ?? product.rating}</span>
-              <span>· {product.reviewCount} reviews</span>
+            <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-[#79665D]">
+              <a href="#reviews" className="flex items-center gap-1.5 hover:text-[#211B1B] transition-colors">
+                <Star size={14} strokeWidth={1.5} style={{ fill: '#EFC0AB', color: '#A77B68' }} />
+                <span className="font-medium text-[#261E1C]">{product.rating?.toFixed?.(1) ?? product.rating ?? '5.0'}</span>
+                <span>({reviews?.length || product.reviewCount || 0} reviews)</span>
+              </a>
+              {product.isReadyToShip && (
+                <span className="px-2.5 py-0.5 bg-[#FBE9DF] border border-[#D9BBA8] text-[#A77B68] text-xs font-medium uppercase tracking-[0.12em] rounded-[2px]">
+                  Ready to Ship
+                </span>
+              )}
             </div>
 
-            <div className="flex items-baseline gap-3 mt-3 sm:mt-6">
-              <span className={`${display.className} text-[22px] sm:text-[26px]`} style={{ color: INK, fontWeight: 500 }}>
-                {showFrom && <span className="text-xs font-normal mr-1.5" style={{ color: INK_SOFT }}>From</span>}
+            <div className="flex items-baseline gap-3.5 mt-6 pb-6 border-b border-[#E8D6CB]">
+              <span className="font-display text-4xl font-medium text-[#211B1B]">
+                {showFrom && <span className="text-sm font-body text-[#79665D] mr-1.5">From</span>}
                 {formatINR(unitPrice)}
               </span>
               {unitCompareAtPrice > unitPrice && (
-                <span className="line-through text-sm" style={{ color: NEUTRAL }}>
+                <span className="text-base line-through text-[#79665D]/70">
                   {formatINR(unitCompareAtPrice)}
                 </span>
               )}
               {discount > 0 && (
-                <span className="text-xs font-medium" style={{ color: PURPLE }}>
-                  {discount}% off
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A77B68]">
+                  Save {discount}%
                 </span>
               )}
             </div>
-            {useDiscount && (
-              <p className="text-xs mt-1 font-medium" style={{ color: PURPLE }}>
-                Discount offer price
-              </p>
-            )}
             {addonTotal > 0 && (
-              <p className="text-xs mt-1" style={{ color: INK_SOFT }}>
-                Includes {formatINR(addonTotal)} for selected options
+              <p className="text-xs text-[#79665D] mt-2">
+                Includes {formatINR(addonTotal)} for selected customizations
               </p>
             )}
 
-            {product.fabric && (
-              <p className="hidden sm:block text-sm mt-3" style={{ color: INK_SOFT }}>
-                Fabric <span style={{ color: INK }}>— {product.fabric}</span>
-              </p>
-            )}
-
-            <div className="mt-4 pt-4 sm:mt-8 sm:pt-8" style={{ borderTop: `1px solid ${LINE}` }}>
+            <div className="mt-6 space-y-5">
               <ColorSizeSelector
                 variants={product.variants}
                 activeVariant={activeVariant}
@@ -539,7 +476,6 @@ export default function ProductClient({ data }) {
                 formatINR={formatINR}
               />
 
-              {/* Admin-defined customization options (type -> choices, each with optional extra price) */}
               <CustomOptionsSelector
                 groups={optionGroups}
                 picks={customPicks}
@@ -548,158 +484,202 @@ export default function ProductClient({ data }) {
               />
             </div>
 
-            <div className="flex items-center gap-4 mt-4 sm:mt-6">
-              <p className="text-sm" style={{ color: INK_SOFT }}>Qty</p>
-              <div className="flex items-center gap-4">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="text-base leading-none" style={{ color: INK }} aria-label="Decrease quantity">
+            {/* Quantity */}
+            <div className="flex items-center gap-4 mt-7">
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-[#79665D]">
+                Quantity
+              </span>
+              <div className="inline-flex items-center border border-[#D9BBA8] bg-white rounded-[2px]">
+                <button
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="px-3.5 py-2 text-[#261E1C] hover:bg-[#FBE9DF] transition-colors"
+                  aria-label="Decrease quantity"
+                >
                   −
                 </button>
-                <span className="text-sm font-medium w-4 text-center" style={{ color: INK }}>{qty}</span>
+                <span className="px-4 py-2 text-sm font-medium text-[#211B1B] min-w-[36px] text-center">
+                  {qty}
+                </span>
                 <button
                   onClick={() => setQty((q) => (stock > 0 && finiteStock ? Math.min(stock, q + 1) : q + 1))}
                   disabled={plusDisabled}
-                  className="text-base leading-none disabled:opacity-30 disabled:cursor-not-allowed"
-                  style={{ color: INK }}
+                  className="px-3.5 py-2 text-[#261E1C] hover:bg-[#FBE9DF] transition-colors disabled:opacity-30"
                   aria-label="Increase quantity"
                 >
                   +
                 </button>
               </div>
               {lowStockLeft && (
-                <span className="text-xs font-medium" style={{ color: GOLD_DARK }}>Only {lowStockLeft} left</span>
+                <span className="text-xs font-medium text-[#A77B68]">Only {lowStockLeft} left</span>
               )}
-              {sizeOutOfStock && (
-                <span className="text-xs" style={{ color: INK_SOFT }}>Out of stock</span>
-              )}
+              {sizeOutOfStock && <span className="text-xs text-[#B0503A]">Out of stock</span>}
             </div>
 
-            {/* Desktop CTAs: mobile uses the sticky bar */}
-            <div className="hidden sm:flex flex-col gap-2.5 mt-8">
+            {/* Add to Cart + Buy Now directly below Quantity on all screens */}
+            <div className="grid grid-cols-2 gap-3 mt-7">
               <button
-                onClick={handleBuyNow}
+                onClick={() => validateAndAdd({ openDrawer: true })}
                 disabled={sizeOutOfStock}
-                className="w-full flex items-center justify-center gap-2 font-semibold py-3.5 transition-opacity active:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{ background: PEACH, color: INK, borderRadius: '4px' }}
+                className="vh-btn-primary w-full py-3.5 sm:py-4 px-3 sm:px-4 text-xs sm:text-[13px]"
               >
-                <Zap size={16} fill={INK} /> {sizeOutOfStock ? 'Out of Stock' : 'Buy Now'}
+                <ShoppingBag size={15} strokeWidth={1.6} />
+                {sizeOutOfStock ? 'Out of Stock' : 'Add to Cart'}
               </button>
               <button
-                onClick={handleAddToCart}
+                onClick={() => {
+                  if (validateAndAdd({ openDrawer: false })) router.push('/checkout');
+                }}
                 disabled={sizeOutOfStock}
-                className="w-full flex items-center justify-center gap-2 font-medium py-3.5 transition-opacity active:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{ border: `1px solid ${PURPLE}`, color: PURPLE, background: PAPER, borderRadius: '4px' }}
+                className="vh-btn-peach w-full py-3.5 sm:py-4 px-3 sm:px-4 text-xs sm:text-[13px]"
               >
-                <ShoppingBag size={15} /> {sizeOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                <Zap size={15} strokeWidth={1.6} />
+                {sizeOutOfStock ? 'Sold Out' : 'Buy Now'}
               </button>
             </div>
 
-            {product.description && (
-              <div className="mt-6 pt-6 sm:mt-8 sm:pt-8 text-sm leading-relaxed" style={{ color: INK_SOFT, borderTop: `1px solid ${LINE}` }}>
-                <h3 className="text-[11px] font-medium uppercase tracking-[0.18em] mb-3" style={{ color: INK }}>
-                  Description
-                </h3>
-                <p className="whitespace-pre-wrap break-words">{product.description}</p>
-              </div>
-            )}
-
-            <div className="h-4 sm:h-0" />
-          </div>
-        </div>
-
-        {/* Reviews: content-visibility skips rendering work until scrolled near */}
-        {reviews?.length > 0 && (
-          <div className="mt-20 sm:mt-28" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 600px' }}>
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.18em] mb-8" style={{ color: INK }}>
-              Customer Reviews
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-x-12 gap-y-8">
-              {reviews.map((r) => (
-                <div key={r._id} className="pt-5" style={{ borderTop: `1px solid ${LINE}` }}>
-                  <div className="flex items-center gap-1 mb-2 text-xs" style={{ color: INK_SOFT }}>
-                    <Star size={12} strokeWidth={1.5} style={{ fill: PEACH, color: PEACH }} />
-                    <span style={{ color: INK }}>{r.rating}</span>
-                    {r.isVerifiedPurchase && (
-                      <span className="ml-1" style={{ color: NEUTRAL }}>· Verified purchase</span>
-                    )}
-                  </div>
-
-                  <p className={`${display.className} text-sm leading-relaxed`} style={{ color: INK }}>
-                    {r.comment}
-                  </p>
-
-                  {r.images?.length > 0 && (
-                    <div className="flex gap-2 mt-3 flex-wrap">
-                      {r.images.map((img, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setLightboxImg(img)}
-                          className="relative w-14 h-14 overflow-hidden shrink-0"
-                          style={{ borderRadius: '3px', background: PEACH_WASH }}
-                        >
-                          <Image src={img} alt="" fill className="object-cover" sizes="56px" quality={50} />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <p className="text-xs mt-3" style={{ color: INK_SOFT }}>{r.customerName}</p>
+            {/* Trust Strip */}
+            <div className="grid grid-cols-3 gap-3 mt-7 pt-6 border-t border-[#E8D6CB] text-center">
+              {[
+                { icon: Truck, label: 'Pan-India Delivery' },
+                { icon: ShieldCheck, label: 'Quality Checked' },
+                { icon: RefreshCw, label: 'Secure Payments' },
+              ].map(({ icon: Icon, label }) => (
+                <div key={label} className="flex flex-col items-center gap-1.5">
+                  <Icon size={17} strokeWidth={1.4} className="text-[#A77B68]" />
+                  <span className="text-[11px] uppercase tracking-[0.12em] text-[#79665D] leading-tight">
+                    {label}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
-        )}
+        </div>
 
-        {/* Related */}
-        {related?.length > 0 && (
-          <div className="mt-20 sm:mt-28" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 500px' }}>
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.18em] mb-8" style={{ color: INK }}>
-              You may also like
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-10">
-              {related.map((p) => <ProductCard key={p._id} product={p} />)}
-            </div>
+        {/* ── Single-Row Tabs: Product Description | Fabric & Care | Delivery & Returns ── */}
+        <section className="mt-16 sm:mt-20 pt-10 border-t border-[#E8D6CB]">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar border-b border-[#D9BBA8] gap-5 sm:gap-10" role="tablist">
+            {INFO_TABS.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`pb-3.5 px-0.5 text-[11px] sm:text-sm font-medium uppercase tracking-[0.1em] sm:tracking-[0.14em] border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'border-[#211B1B] text-[#211B1B]'
+                      : 'border-transparent text-[#79665D] hover:text-[#211B1B]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-        )}
-      </div>
 
-      {/* Sticky mobile buy bar: portaled to <body> so no ancestor breaks fixed positioning */}
-      {mounted && createPortal(
-        <div
-          className="sm:hidden fixed bottom-0 left-0 right-0 flex items-center gap-3 px-5 py-3"
-          style={{ background: PAPER, borderTop: `1px solid ${LINE}`, zIndex: 9999 }}
-        >
-          <div className="shrink-0">
-            <p className="text-base font-medium leading-none" style={{ color: INK }}>
-              {showFrom && <span className="text-[11px] font-normal mr-1" style={{ color: INK_SOFT }}>From</span>}
-              {formatINR(unitPrice)}
-            </p>
-            {unitCompareAtPrice > unitPrice && (
-              <p className="text-[11px] line-through leading-none mt-1" style={{ color: NEUTRAL }}>
-                {formatINR(unitCompareAtPrice)}
+          <div className="py-8 max-w-3xl text-[15px] leading-[1.85] text-[#79665D]">
+            {activeTab === 'description' && (
+              <p className="whitespace-pre-wrap break-words">
+                {product.description || 'Curated by Varam House for timeless Indian elegance and comfort.'}
+              </p>
+            )}
+            {activeTab === 'care' && (
+              <p>
+                {product.fabric ? `Crafted in ${product.fabric}. ` : ''}
+                We recommend gentle dry cleaning or mild cold hand wash separately in shade to preserve embroidery, zari sheen, and natural drape. Store silk ensembles in breathable muslin bags.
+              </p>
+            )}
+            {activeTab === 'delivery' && (
+              <p>
+                Every Varam House order is carefully inspected, pressed, and packaged before dispatch across India. Shipping charges are computed transparently at checkout. For delivery queries or assistance, contact us on WhatsApp at +91 9790908654.
               </p>
             )}
           </div>
-          <button
-            onClick={handleAddToCart}
-            disabled={sizeOutOfStock}
-            className="flex-1 flex items-center justify-center gap-1.5 font-medium py-2.5 text-sm disabled:opacity-40"
-            style={{ border: `1px solid ${PURPLE}`, color: PURPLE, background: PAPER, borderRadius: '4px' }}
-          >
-            <ShoppingBag size={15} /> Cart
-          </button>
-          <button
-            onClick={handleBuyNow}
-            disabled={sizeOutOfStock}
-            className="flex-1 flex items-center justify-center gap-1.5 font-semibold py-2.5 text-sm disabled:opacity-40"
-            style={{ background: PEACH, color: INK, borderRadius: '4px' }}
-          >
-            <Zap size={15} fill={INK} /> {sizeOutOfStock ? 'Sold out' : 'Buy now'}
-          </button>
-        </div>,
-        document.body
-      )}
+        </section>
 
-      {/* Lazy-loaded modals: no JS cost until opened */}
+        {/* ── Related Products ("You May Also Love") ── */}
+        {related?.length > 0 && (
+          <section className="mt-12 sm:mt-16 pt-14 border-t border-[#E8D6CB]">
+            <div className="text-center mb-12">
+              <p className="vh-eyebrow">Curated Pairing</p>
+              <h2 className="font-display text-3xl sm:text-4xl text-[#211B1B] mt-2">
+                You May Also Love
+              </h2>
+              <FloralDivider className="mt-4" />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 sm:gap-7">
+              {related.map((p) => (
+                <ProductCard key={p._id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── Customer Reviews & Feedback (placed BELOW Related Products, pulled from backend) ── */}
+        <section id="reviews" className="mt-16 sm:mt-24 pt-14 border-t border-[#E8D6CB] scroll-mt-24">
+          <div className="mb-10">
+            <p className="vh-eyebrow">Client Impressions</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-[#211B1B] mt-2">
+              Customer Reviews &amp; Feedback
+            </h2>
+          </div>
+
+          {reviews?.length > 0 ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {reviews.map((r) => (
+                <div key={r._id} className="bg-white border border-[#E8D6CB] p-6 rounded-[4px]">
+                  <div className="flex items-center gap-1 mb-3">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        size={13}
+                        style={{
+                          color: i < r.rating ? '#A77B68' : '#D9BBA8',
+                          fill: i < r.rating ? '#EFC0AB' : 'none',
+                        }}
+                      />
+                    ))}
+                    {r.isVerifiedPurchase && (
+                      <span className="ml-2 text-xs uppercase tracking-[0.12em] text-[#79665D]">
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-display italic text-lg leading-relaxed text-[#261E1C]">
+                    &ldquo;{r.comment}&rdquo;
+                  </p>
+                  {r.images?.length > 0 && (
+                    <div className="flex gap-2 mt-4 flex-wrap">
+                      {r.images.map((img, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setLightboxImg(img)}
+                          className="relative w-14 h-14 overflow-hidden rounded-[2px] border border-[#E8D6CB]"
+                        >
+                          <Image src={img} alt="" fill className="object-cover" sizes="56px" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs font-medium text-[#79665D] mt-4 pt-3 border-t border-[#E8D6CB]">
+                    {r.customerName}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white border border-[#E8D6CB] rounded-[4px] p-10 text-center">
+              <p className="font-display text-2xl text-[#261E1C]">Be the first to share your impression</p>
+              <p className="text-sm text-[#79665D] mt-2 max-w-md mx-auto">
+                Verified customers who have received this piece can submit a photo review and rating from the Track Order page.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+
       {mounted && lightboxImg && <Lightbox src={lightboxImg} onClose={() => setLightboxImg(null)} />}
       {mounted && sizeChartOpen && sizeChartImages.length > 0 && (
         <SizeChartModal images={sizeChartImages} onClose={() => setSizeChartOpen(false)} />
