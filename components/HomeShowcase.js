@@ -39,7 +39,6 @@ export default function HomeShowcase({
   newArrivals = [],
   discountProducts = [],
   combos = [],
-  storyBanner = null,
   instagram,
 }) {
   const carouselRef = useRef(null);
@@ -278,43 +277,39 @@ export default function HomeShowcase({
         </section>
       )}
 
-      {/* 6. Backend-Controlled Brand Story Banner (same rounded 16:9 hero style on desktop & mobile) */}
-      {storyBanner && (
-        <section className="w-full bg-[#FFF8F1] px-3 sm:px-6 lg:px-8 py-10 sm:py-16">
-          <Link
-            href={storyBanner.link || '/about'}
-            className="group relative block max-w-[1400px] mx-auto w-full aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-[#211B1B] shadow-[0_18px_50px_-20px_rgba(33,27,27,0.35)] border border-[#D9BBA8]/45"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={storyBanner.image}
-              alt={storyBanner.title || 'Varam House Story'}
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-contain object-center select-none transition-transform duration-700 group-hover:scale-[1.02]"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#211B1B]/78 via-[#211B1B]/35 to-transparent" />
-            <div className="relative z-10 h-full px-5 sm:px-10 md:px-14 lg:px-16 flex items-center">
-              <div className="w-[62%] sm:w-[54%] md:w-[48%] py-2 sm:py-6">
-                <p className="font-body text-[8px] sm:text-[11px] md:text-xs font-medium tracking-[0.24em] uppercase text-[#EFC0AB]">
-                  Our Philosophy
-                </p>
-                <h2 className="font-display text-[20px] sm:text-[42px] md:text-[54px] lg:text-[62px] leading-[1.06] text-[#FFF8F1] mt-1 sm:mt-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]">
-                  {storyBanner.title || 'Tradition, Reimagined'}
-                </h2>
-                {storyBanner.subtitle && (
-                  <p className="hidden sm:block font-body mt-2.5 md:mt-3.5 text-[12.5px] md:text-[14.5px] lg:text-[15.5px] leading-relaxed text-[#FFF8F1]/88 max-w-[44ch]">
-                    {storyBanner.subtitle}
-                  </p>
-                )}
-                <span className="font-body inline-flex items-center gap-1.5 sm:gap-2.5 mt-3 sm:mt-6 md:mt-8 px-3 sm:px-6 md:px-8 py-1.5 sm:py-3 md:py-3.5 bg-[#EFC0AB] group-hover:bg-[#FFF8F1] text-[#211B1B] text-[9px] sm:text-[12px] font-semibold tracking-[0.16em] uppercase rounded-[2px] transition-colors">
-                  <span>{storyBanner.buttonText || 'Discover Our Story'}</span>
-                  <ArrowRight size={13} strokeWidth={1.7} className="hidden sm:block" />
-                </span>
-              </div>
+      {/* 6. Our Story Banner — exact same proportional layout on mobile, tablet & desktop */}
+      <section className="w-full bg-[#FFF8F1] px-3 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-2">
+        <Link
+          href="/about"
+          className="group relative block max-w-[1400px] mx-auto w-full aspect-[16/8.1] rounded-xl sm:rounded-2xl overflow-hidden bg-[#211B1B] shadow-[0_14px_40px_-18px_rgba(33,27,27,0.3)] border border-[#D9BBA8]/45"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/brand-story.jpg"
+            alt="About Varam House & Our Story"
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#211B1B]/90 via-[#211B1B]/52 to-transparent" />
+          <div className="relative z-10 h-full px-5 sm:px-10 md:px-14 lg:px-16 flex items-center">
+            <div className="w-[56%] sm:w-[50%] md:w-[46%] py-2 sm:py-6">
+              <p className="font-body text-[7.5px] sm:text-[10.5px] md:text-xs font-medium tracking-[0.2em] uppercase text-[#EFC0AB]">
+                About Varam House · Our Story
+              </p>
+              <h2 className="font-display text-[19px] sm:text-[38px] md:text-[48px] lg:text-[56px] text-[#FFF8F1] mt-1 sm:mt-2 leading-[1.06] drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
+                Fashion with a <em className="italic text-[#F7D5C5]">Purpose</em>
+              </h2>
+              <p className="hidden sm:block font-body text-[11.5px] md:text-sm lg:text-[15px] text-[#FFF8F1]/86 mt-2 md:mt-3 leading-relaxed max-w-[42ch]">
+                Discover the vision, heritage craftsmanship, and curated philosophy behind Varam House — tradition reimagined for every woman.
+              </p>
+              <span className="font-body mt-2.5 sm:mt-5 md:mt-6 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 md:px-6 py-1.5 sm:py-2.5 bg-[#EFC0AB] group-hover:bg-[#FFF8F1] text-[#211B1B] text-[8.5px] sm:text-[11px] md:text-xs font-semibold uppercase tracking-[0.14em] rounded-[2px] transition-colors">
+                <span>Read Our Story</span>
+                <ArrowRight size={12} strokeWidth={1.7} className="hidden sm:block" />
+              </span>
             </div>
-          </Link>
-        </section>
-      )}
+          </div>
+        </Link>
+      </section>
 
       {/* 7. The Varam House Journal */}
       <section className="py-16 sm:py-24 bg-[#FFF8F1]">

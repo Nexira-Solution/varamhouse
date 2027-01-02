@@ -34,7 +34,7 @@ export default function HeroSection({ banners = [] }) {
       className="relative w-full bg-[#FFF8F1] px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-5 sm:pb-7"
       aria-label="Varam House Hero Carousel"
     >
-      <div className="relative max-w-[1400px] mx-auto w-full aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-[#211B1B] shadow-[0_18px_50px_-20px_rgba(33,27,27,0.35)] border border-[#D9BBA8]/45">
+      <div className="relative max-w-[1400px] mx-auto w-full aspect-[16/8.1] rounded-xl sm:rounded-2xl overflow-hidden bg-[#211B1B] shadow-[0_18px_50px_-20px_rgba(33,27,27,0.35)] border border-[#D9BBA8]/45">
         <AnimatePresence mode="wait">
           <motion.div
             key={current._id}
@@ -49,7 +49,7 @@ export default function HeroSection({ banners = [] }) {
               src={current.image}
               alt={`${titleText} — Varam House`}
               loading={isFirst ? 'eager' : 'lazy'}
-              className="absolute inset-0 w-full h-full object-contain object-center select-none"
+              className="absolute inset-0 w-full h-full object-cover object-center select-none"
             />
           </motion.div>
         </AnimatePresence>
@@ -61,7 +61,7 @@ export default function HeroSection({ banners = [] }) {
         />
 
         {/* Dynamic Admin-Controlled Banner Copy */}
-        <div className="relative z-10 h-full px-5 sm:px-10 md:px-14 lg:px-16 flex items-center">
+        <div className="relative z-10 h-full pl-11 pr-6 sm:pl-16 sm:pr-12 md:pl-20 md:pr-16 lg:pl-24 flex items-center">
           <div className="w-[58%] sm:w-[54%] md:w-[48%] py-2 sm:py-6">
             <motion.p
               key={`sub-${current._id}`}

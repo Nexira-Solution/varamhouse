@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { unstable_cache } from 'next/cache';
 import { ArrowRight, X } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
@@ -8,7 +7,6 @@ import { FloralDivider } from '@/components/MotionPrimitives';
 import { dbConnect } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import Category from '@/models/Category';
-import Banner from '@/models/Banner';
 import { toCardProduct } from '@/lib/cardProduct';
 
 const PAGE_SIZE = 24;
@@ -29,13 +27,10 @@ function escapeRegex(str) {
 const getCatalogData = unstable_cache(
   async (sort, page, categorySlug, searchQuery) => {
     await dbConnect();
-    const [categories, banners] = await Promise.all([
-      Category.find({ isActive: true, parent: null })
-        .sort({ sortOrder: 1, name: 1 })
-        .select('name slug description')
-        .lean(),
-      Banner.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
-    ]);
+    const categories = await Category.find({ isActive: true, parent: null })
+      .sort({ sortOrder: 1, name: 1 })
+      .select('name slug description')
+      .lean();
 
     let activeCategory = null;
     const query = { isActive: true };
@@ -80,27 +75,16 @@ const getCatalogData = unstable_cache(
       Product.countDocuments({ isActive: true }),
     ]);
 
-    // Pull all active promotional banners intended for All Products (new launches, max discounts, combos, offers, or products links)
-    const promoBanners = banners.filter(
-      (b) =>
-        typeof b.link === 'string' &&
-        (b.link.includes('/discounts') ||
-          b.link.includes('/combo') ||
-          b.link.includes('/product') ||
-          b.link.includes('/category'))
-    );
-
     return {
       cards: JSON.parse(JSON.stringify(products)).map(toCardProduct),
       total,
       allCount,
       activeCategory: activeCategory ? JSON.parse(JSON.stringify(activeCategory)) : null,
       categories: JSON.parse(JSON.stringify(categories)),
-      promoBanners: JSON.parse(JSON.stringify(promoBanners.length ? promoBanners : banners.slice(0, 1))),
     };
   },
-  ['products-list-v5'],
-  { revalidate: 30, tags: ['products', 'categories', 'banners'] }
+  ['products-list-v6'],
+  { revalidate: 30, tags: ['products', 'categories'] }
 );
 
 export async function generateMetadata({ searchParams }) {
@@ -141,10 +125,9 @@ export default async function ProductsPage({ searchParams }) {
   let allCount = 0;
   let activeCategory = null;
   let categories = [];
-  let promoBanners = [];
 
   try {
-    ({ cards, total, allCount, activeCategory, categories, promoBanners } = await getCatalogData(
+    ({ cards, total, allCount, activeCategory, categories } = await getCatalogData(
       sort,
       page,
       categorySlug,
@@ -161,9 +144,6 @@ export default async function ProductsPage({ searchParams }) {
     qs.set('page', String(n));
     return `/products?${qs.toString()}`;
   };
-
-  const firstBatch = cards.slice(0, 8);
-  const remainingBatch = cards.slice(8);
 
   return (
     <div className="bg-[#FFF8F1] min-h-screen font-body">
@@ -192,7 +172,6 @@ export default async function ProductsPage({ searchParams }) {
       </section>
 
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 py-10 sm:py-14">
-        {/* Active Search Chip */}
         {searchQuery && (
           <div className="mb-6 flex items-center gap-3">
             <span className="inline-flex items-center gap-2 px-4 py-2 bg-[#FBE9DF] border border-[#D9BBA8] rounded-full text-xs text-[#211B1B]">
@@ -208,7 +187,6 @@ export default async function ProductsPage({ searchParams }) {
           </div>
         )}
 
-        {/* Mobile Horizontal Category Filter Pills */}
         {categories.length > 0 && (
           <div className="lg:hidden flex gap-2.5 overflow-x-auto no-scrollbar pb-4 mb-4">
             <Link
@@ -241,7 +219,6 @@ export default async function ProductsPage({ searchParams }) {
         )}
 
         <div className="grid lg:grid-cols-12 gap-8 xl:gap-10 items-start">
-          {/* Desktop Sidebar Filters */}
           <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 lg:sticky lg:top-28 space-y-6">
             <div className="bg-white border border-[#E8D6CB] p-5 rounded-[4px]">
               <p className="vh-eyebrow text-[11px] mb-4">Categories</p>
@@ -292,7 +269,7 @@ export default async function ProductsPage({ searchParams }) {
             </div>
           </aside>
 
-          {/* Uniform 4-Per-Row Product Grid + Backend Horizontal Banner */}
+          {/* Clean Uniform 4-Per-Row Product Grid */}
           <div className="lg:col-span-9 xl:col-span-10">
             <Filters sort={sort} />
 
@@ -309,57 +286,10 @@ export default async function ProductsPage({ searchParams }) {
                 </Link>
               </div>
             ) : (
-              <div className="mt-8 space-y-12">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
-                  {firstBatch.map((p, i) => (
-                    <ProductCard key={p._id} product={p} priority={i < 4} />
-                  ))}
-                </div>
-
-                {remainingBatch.length > 0 && promoBanners.length > 0 && (
-                  <div className="space-y-6">
-                    {promoBanners.slice(0, 2).map((b) => (
-                      <Link
-                        key={b._id}
-                        href={b.link || '/products'}
-                        className="group relative block overflow-hidden rounded-xl sm:rounded-2xl border border-[#D9BBA8]/55 bg-[#211B1B] aspect-video max-h-[340px] w-full shadow-soft"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={b.image}
-                          alt={b.title || 'Varam House Offer Banner'}
-                          loading="lazy"
-                          className="absolute inset-0 w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                        />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#211B1B]/82 via-[#211B1B]/38 to-transparent" />
-                        <div className="relative z-10 h-full p-5 sm:p-10 md:p-12 max-w-lg flex flex-col justify-center">
-                          <p className="text-[9px] sm:text-xs tracking-[0.22em] uppercase text-[#EFC0AB]">
-                            Special Edit
-                          </p>
-                          <h2 className="font-display text-xl sm:text-4xl text-[#FFF8F1] mt-1 sm:mt-2 leading-tight">
-                            {b.title || 'Featured Offer'}
-                          </h2>
-                          {b.subtitle && (
-                            <p className="hidden sm:block text-sm text-[#FFF8F1]/85 mt-2 line-clamp-2">
-                              {b.subtitle}
-                            </p>
-                          )}
-                          <span className="inline-flex items-center gap-1.5 sm:gap-2 mt-2.5 sm:mt-5 px-3 sm:px-6 py-1.5 sm:py-2.5 bg-[#EFC0AB] group-hover:bg-[#FFF8F1] text-[#211B1B] text-[9.5px] sm:text-xs font-semibold uppercase tracking-[0.16em] rounded-[2px] w-fit transition-colors">
-                            {b.buttonText || 'Explore Now'} <ArrowRight size={13} />
-                          </span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                {remainingBatch.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
-                    {remainingBatch.map((p) => (
-                      <ProductCard key={p._id} product={p} />
-                    ))}
-                  </div>
-                )}
+              <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+                {cards.map((p, i) => (
+                  <ProductCard key={p._id} product={p} priority={i < 4} />
+                ))}
               </div>
             )}
 

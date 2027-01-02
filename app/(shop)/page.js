@@ -103,19 +103,20 @@ export default async function HomePage() {
     instagram,
   } = await getData();
 
-  const heroBanners = banners.filter((b) => !(typeof b.link === 'string' && b.link.trim() === '/about'));
-  const storyBanner = banners.find((b) => typeof b.link === 'string' && b.link.trim() === '/about') || null;
+  const heroBanners = banners.map((b) => ({
+    ...b,
+    link: (b.link || '/products').split('#vh-promo-')[0],
+  }));
 
   return (
     <div className="overflow-x-hidden bg-[#FFF8F1]">
-      <HeroSection banners={heroBanners.length ? heroBanners : banners} />
+      <HeroSection banners={heroBanners} />
 
       <HomeShowcase
         categories={categories}
         newArrivals={newArrivals.map((p) => toCardProduct(p))}
         discountProducts={discountProducts.map((p) => toCardProduct(p, { discount: true }))}
         combos={combos}
-        storyBanner={storyBanner}
         instagram={instagram}
       />
 
